@@ -17,12 +17,8 @@ import {
   type EventItem,
   type ImageAsset,
 } from "../shared/schema";
-const tabs = [
-  ["all", "گزیدهٔ روز"],
-  ["vancouver", "ونکوور و بریتیش کلمبیا"],
-  ["canada", "کانادا"],
-  ["events", "رویدادها"],
-] as const;
+import { sections, sectionLabels, matchesSection } from "../shared/sections";
+const tabs = [["all", "گزیدهٔ روز"], ...sections.map((s) => [s, sectionLabels[s]] as const), ["events", "رویدادها"]] as const;
 const faNum = (n: number) => n.toLocaleString("fa-IR");
 function Photo({ image, hero = false }: { image: ImageAsset; hero?: boolean }) {
   return (
@@ -195,7 +191,7 @@ function App() {
         ? edition?.events.find((e) => e.id === detail.id)
         : null;
   const news =
-    edition?.articles.filter((a) => tab === "all" || a.section === tab) || [];
+    edition?.articles.filter((a) => matchesSection(a.section, tab)) || [];
   return (
     <>
       <a className="skip" href="#content">
@@ -209,9 +205,9 @@ function App() {
               ون‌روز<small lang="en">VANROOZ</small>
             </span>
           </a>
-          <span className="tagline">ونکوور، به وقت فارسی</span>
+          <span className="tagline">کانادا، به زبان فارسی</span>
           <span className="city">
-            ونکوور، کانادا<small>به وقت محلی ونکوور</small>
+            کانادا<small>نسخهٔ روزانه به وقت ونکوور</small>
           </span>
         </div>
       </header>
@@ -270,7 +266,7 @@ function App() {
                   if (x.key === "ArrowLeft" || x.key === "ArrowRight") {
                     x.preventDefault();
                     const i = tabs.findIndex((t) => t[0] === tab),
-                      n = (i + (x.key === "ArrowLeft" ? 1 : -1) + 4) % 4;
+                      n = (i + (x.key === "ArrowLeft" ? 1 : -1) + tabs.length) % tabs.length;
                     setTab(tabs[n][0]);
                     document.getElementById(`tab-${tabs[n][0]}`)?.focus();
                   }
@@ -406,24 +402,14 @@ function App() {
               <div className="section-head">
                 <div>
                   <span className="eyebrow">
-                    {tab === "events" ? "در شهر چه می‌گذرد؟" : "امروز در شهر"}
+                    {tab === "events" ? "رویدادهای ونکوور" : "اخبار سراسر کانادا"}
                   </span>
-                  <h1>{tab === "events" ? "از شهر لذت ببر" : "شهر چه خبر؟"}</h1>
+                  <h1>{tabs.find(([key]) => key === tab)?.[1] || "گزیدهٔ روز"}</h1>
                 </div>
-                <span className="counts">
-                  {faNum(
-                    edition.articles.filter((a) => a.section === "vancouver")
-                      .length,
-                  )}{" "}
-                  خبر ونکوور و بریتیش کلمبیا ·{" "}
-                  {faNum(
-                    edition.articles.filter((a) => a.section === "canada")
-                      .length,
-                  )}{" "}
-                  خبر کانادا · {faNum(edition.events.length)} رویداد
-                </span>
+                <span className="counts">{tab === "events" ? faNum(edition.events.length) + " رویداد" : faNum(news.length) + " خبر"}</span>
               </div>
               {edition.note && <p className="notice">{edition.note}</p>}
+              {tab !== "events" && !news.length && <div className="empty"><h2>در این بخش هنوز خبری منتشر نشده است</h2><p>خبرهای مرتبط پس از تأیید در اینجا نمایش داده می‌شوند.</p></div>}
               {tab !== "events" && news.length > 0 && (
                 <section className="top-stories" aria-label="خبرهای منتخب">
                   <Story
@@ -446,7 +432,7 @@ function App() {
               {(tab === "all" || tab === "events") && (
                 <section className="events">
                   <div className="section-title">
-                    <h2>رویدادهای منتخب</h2>
+                    <h2>رویدادهای منتخب ونکوور</h2>
                     {tab === "all" && (
                       <button onClick={() => setTab("events")}>
                         همهٔ رویدادها ←

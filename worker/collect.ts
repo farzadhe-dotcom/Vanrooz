@@ -3,6 +3,7 @@ import { load } from "cheerio";
 import type { Candidate, Source } from "../shared/schema";
 import { safeFetch, approvedUrl } from "./fetch";
 import { hash } from "./db";
+import { classifySection } from "../shared/sections";
 export const plain = (s: string) => load(s).text().replace(/\s+/g, " ").trim();
 const arr = (x: any): any[] =>
   x === undefined ? [] : Array.isArray(x) ? x : [x];
@@ -74,7 +75,7 @@ export async function collectNews(s: Source, now: Date): Promise<Candidate[]> {
         publishedAt: new Date(item.date).toISOString(),
         text,
         hash: contentHash,
-        section: s.section,
+        section: classifySection(item.title, s.section),
         maxWords: s.maxWords,
         imageKey: s.imageKey,
       });

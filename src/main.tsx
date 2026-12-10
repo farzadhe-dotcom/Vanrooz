@@ -18,12 +18,23 @@ import {
   type ImageAsset,
 } from "../shared/schema";
 import { sections, sectionLabels, matchesSection } from "../shared/sections";
+import { isFallbackImage } from "../shared/news-image";
 const tabs = [["all", "گزیدهٔ روز"], ...sections.map((s) => [s, sectionLabels[s]] as const), ["events", "رویدادها"]] as const;
 const faNum = (n: number) => n.toLocaleString("fa-IR");
 function Photo({ image, hero = false }: { image: ImageAsset; hero?: boolean }) {
+  const [broken, setBroken] = useState(false);
+  useEffect(() => setBroken(false), [image.url]);
+  if (isFallbackImage(image) || broken) return (
+    <figure className={hero ? "photo hero-photo news-illustration" : "photo news-illustration"}>
+      <div className="news-illustration-art" role="img" aria-label="طرح گرافیکی ون‌روز؛ تصویر واقعی خبر نیست">
+        <span aria-hidden="true">و</span><strong>ون‌روز</strong><small>VANROOZ</small>
+      </div>
+      <figcaption>طرح گرافیکی؛ تصویر واقعی خبر نیست</figcaption>
+    </figure>
+  );
   return (
     <figure className={hero ? "photo hero-photo" : "photo"}>
-      <img src={image.url} alt={image.alt} loading={hero ? "eager" : "lazy"} />
+      <img src={image.url} alt={image.alt} loading={hero ? "eager" : "lazy"} onError={() => setBroken(true)} />
       {image.related && <span className="related">عکس مرتبط</span>}
       <figcaption>
         عکس: {image.creator} ·{" "}

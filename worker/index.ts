@@ -4,7 +4,7 @@ import {
   type WorkflowStep,
 } from "cloudflare:workers";
 import { db, rpc, upsert, type Env } from "./db";
-import { due, localDay, validDay, shiftDay } from "../shared/date";
+import { morningSlot, localDay, validDay, shiftDay } from "../shared/date";
 import { sources } from "./sources";
 import { z } from "zod";
 import { generate } from "./ai";
@@ -311,18 +311,17 @@ const json = (x: unknown, status = 200) =>
 export default {
   async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext) {
     const now = new Date(event.scheduledTime);
-    if (env.UPDATES_PAUSED === "true" || !due(now)) return;
+    const slot = morningSlot(now);
+    if (env.UPDATES_PAUSED === "true" || !slot) return;
     const day = localDay(now);
-    ctx.waitUntil(
-      env.DAILY.create({ id: `edition-${day}`, params: { day } }).catch(
-        async () => {
-          const instance = await env.DAILY.get(`edition-${day}`);
-          const status = await instance.status();
-          if (status.status === "errored")
-            console.error("DAILY_REQUIRES_OWNER_RERUN");
-        },
-      ),
-    );
+    ctx.waitUntil((async () => {
+      const existing = await db<any[]>(env, `editions?day=eq.${day}&select=day`, {}, false);
+      if (existing.length) return;
+      const locks = await db<{ expires_at: string | null }[]>(env, "job_lock?id=eq.1&select=expires_at");
+      if (locks[0]?.expires_at && Date.parse(locks[0].expires_at) > Date.now()) return;
+      // Deterministic ID prevents repeated work in a single hourly slot.
+      await env.DAILY.createBatch([{ id: `auto-${day}-${slot}`, params: { day } }]);
+    })().catch(() => console.error("SCHEDULED_RETRY_FAILED")));
   },
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);

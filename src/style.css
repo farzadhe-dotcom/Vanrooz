@@ -780,3 +780,6 @@ body[data-layout="magazine"] .section-head{border-color:var(--brand-red)}
 .city-filter>span{white-space:nowrap;font-weight:800}.city-options{display:flex;gap:6px;overflow-x:auto;min-width:0;scrollbar-width:thin}.city-options button{flex:0 0 auto;padding:6px 11px;border:1px solid #dedee2;border-radius:3px;background:#f7f7f8;color:#404244;white-space:nowrap}.city-options button[aria-pressed="true"]{background:#404244;border-color:#404244;color:white}.city-options button:disabled{opacity:.45;cursor:default}
 body[data-layout="magazine"] nav{background:white;margin-bottom:10px;padding-inline:12px;border-bottom:2px solid #dedee2}.archive-bar{margin-bottom:10px}.section-head .counts{white-space:nowrap}
 @media(max-width:700px){.city-filter{gap:7px;padding:7px 8px}.city-filter>span{font-size:11px}.city-options button{font-size:12px;padding:5px 8px}body[data-layout="magazine"] nav{padding-inline:5px}}
+
+/* Metro and provincial areas remain independently selectable. */
+.city-options button{font-weight:600}.city-options button[aria-pressed="true"]{background:var(--dark);border-color:var(--dark);box-shadow:inset 0 -2px 0 var(--brand-red)}

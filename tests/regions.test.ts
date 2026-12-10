@@ -1,0 +1,14 @@
+import {describe,it,expect} from "vitest";
+import {articlePlace,matchesRegion,validRegion} from "../shared/regions";
+import type {Section} from "../shared/sections";
+const story=(headline:string,section:Section="canada",sourceName="دولت کانادا")=>({headline,section,sourceName});
+describe("regional magazine filters",()=>{
+ it("includes metro stories in both metro and province without changing stored sections",()=>{
+ const a=story("افتتاح مرکز جدید در برنابی","vancouver");expect(matchesRegion(a,"vancouver")).toBe(true);expect(matchesRegion(a,"bc")).toBe(true);expect(matchesRegion(a,"ontario")).toBe(false);expect(articlePlace(a)).toBe("برنابی");
+ const b=story("مسکن جدید در ریچموندهیل","vancouver");expect(matchesRegion(b,"toronto")).toBe(true);expect(matchesRegion(b,"ontario")).toBe(true);expect(matchesRegion(b,"vancouver")).toBe(false);
+ });
+ it("keeps non-metro provincial cities out of metro",()=>{const a=story("سرمایه گذاری در کلونا");expect(matchesRegion(a,"bc")).toBe(true);expect(matchesRegion(a,"vancouver")).toBe(false);const b=story("توسعه جزیره ونکوور","vancouver");expect(matchesRegion(b,"vancouver")).toBe(false);expect(matchesRegion(b,"bc")).toBe(true);});
+ it("preserves previous city links and exact known locations",()=>{expect(validRegion("calgary")).toBe("alberta");expect(validRegion("ottawa")).toBe("ontario");expect(validRegion("montreal")).toBe("quebec");expect(articlePlace(story("اطلاعیه جدید","edmonton"))).toBe("ادمونتون");expect(matchesRegion(story("خبر جدید","montreal"),"quebec")).toBe(true);});
+ it("does not mislabel national stories as other regions",()=>{const a=story("اعلام برنامه جدید دولت");expect(matchesRegion(a,"all")).toBe(true);expect(matchesRegion(a,"other")).toBe(false);expect(matchesRegion(story("بودجه زیرساخت یوکان"),"other")).toBe(true);});
+ it("recognizes provincial government coverage without claiming metro",()=>{const a=story("اعلام بودجه استانی","canada","دولت بریتیش کلمبیا");expect(matchesRegion(a,"bc")).toBe(true);expect(matchesRegion(a,"vancouver")).toBe(false);});
+});

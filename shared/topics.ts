@@ -6,7 +6,7 @@ export const topics = [
 export type Topic = typeof topics[number][0];
 export function validTopic(value: string | null): Topic { return topics.find(([id])=>id===value)?.[0] || "all"; }
 const rules: [Topic,RegExp][] = [
- ["immigration", /مهاجرت|پناهند|اقامت دائم|شهروندی|ویز[اای]|ایر[اآ]ر[اآ]ر?سی|immigration|\bIRCC\b|work permit|study permit/i],
+ ["immigration", /مهاجرت|پناهند|اقامت دائم|شهروندی|ویز[اای]|آی[ -]?آر[ -]?سی[ -]?سی|immigration|\bIRCC\b|work permit|study permit/i],
  ["economy", /اقتصاد|بازار کار|اشتغال|کسب.?وکار|تعرفه|سرمایه.?گذاری|مالیات|تورم|حقوق و دستمزد|employment|economy|tariff/i],
  ["health", /سلامت|بهداشت|درمان|بیمارستان|پزشک|دارو|واکسن|health|hospital/i],
  ["sports", /ورزش|فوتبال|هاکی|بسکتبال|تنیس|المپیک|sport|hockey|soccer/i],

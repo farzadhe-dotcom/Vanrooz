@@ -170,7 +170,15 @@ export class DailyEdition extends WorkflowEntrypoint<Env, { day: string }> {
           facts: c.title + "\n" + c.text.slice(0, 5000),
         });
       }
-      if (!news.length) throw Error("NO_APPROVED_NEWS");
+      if (!news.length) {
+        await step.do("record editorial rejection metrics", AI_ONCE, () =>
+          db(this.env, `runs?id=eq.${encodeURIComponent(run)}`, {
+            method: "PATCH",
+            body: JSON.stringify({ metrics: { sources: health, collected: candidates.length, selected: 0, attempted: selected.length, rejected, events: 0 } }),
+          }),
+        );
+        throw Error("NO_APPROVED_NEWS");
+      }
       const publishedEvents: EventItem[] = [];
       // Explicit, verified occurrences; duplicate event URLs are collapsed.
       const grouped = new Map<string, VerifiedEvent>();

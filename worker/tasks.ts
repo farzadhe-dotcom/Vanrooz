@@ -17,14 +17,16 @@ export async function runTask<T>(env: Env, step: WorkflowStep, name: string, tas
   for (let i = 0; i < CHILD_POLL_LIMIT; i++) {
     const status = await step.do(name + " status " + i, { retries: { limit: 0, delay: "1 second" } }, async () => {
       const instance = await env.EDITORIAL.get(id);
-      return instance.status();
+      const current = await instance.status();
+      return { status: current.status, outputJson: JSON.stringify(current.output ?? null), errorCode: current.error?.message ?? "" };
     });
     if (status.status === "complete") {
-      if (!status.output || typeof status.output !== "object") throw Error("CHILD_OUTPUT_MISSING");
-      return status.output as T;
+      const output: unknown = JSON.parse(status.outputJson);
+      if (!output || typeof output !== "object") throw Error("CHILD_OUTPUT_MISSING");
+      return output as T;
     }
     if (status.status === "errored" || status.status === "terminated") {
-      const code = status.error?.message || "";
+      const code = status.errorCode;
       throw Error(/^[A-Z_0-9]+$/.test(code) ? code : "CHILD_TASK_FAILED");
     }
     if (i + 1 < CHILD_POLL_LIMIT) await step.sleep(name + " pause " + i, "10 seconds");

@@ -661,3 +661,9 @@ p {
     font-size: 9px;
   }
 }
+
+/* Scrollable city tabs, keeping the existing masthead and palette. */
+nav [role="tablist"] { flex: 1; min-width: 0; overflow-x: auto; gap: 18px; scrollbar-width: thin; }
+nav [role="tablist"] button { flex: 0 0 auto; white-space: nowrap; }
+nav .update { flex-shrink: 0; margin-inline-start: 12px; }
+@media (max-width: 700px) { nav [role="tablist"] { gap: 16px; } nav .update { display: none; } }

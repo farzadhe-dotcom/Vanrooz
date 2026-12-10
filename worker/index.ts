@@ -17,6 +17,7 @@ import {
 } from "./editor";
 import type { Candidate, Article, EventItem } from "../shared/schema";
 import { reviewItem } from "./review-item";
+import { sections } from "../shared/sections";
 const RETRY = {
   retries: {
     limit: 2,
@@ -101,8 +102,13 @@ export class DailyEdition extends WorkflowEntrypoint<Env, { day: string }> {
           `processed?published_day=gte.${shiftDay(day, -7)}&select=id,hash,event_key,published_day,facts`,
         ),
       );
-      const fresh = candidates.filter(
+      const uniqueCandidates = [...new Map(candidates.map((c) => [c.id, c])).values()];
+      const eligible = uniqueCandidates.filter(
         (c) => !previous.some((p) => p.id === c.id && p.hash === c.hash),
+      ).sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
+      // Bound ranking input and reserve room for cities before general news.
+      const fresh = sections.flatMap((section) =>
+        eligible.filter((c) => c.section === section).slice(0, section === "canada" ? 20 : 5)
       );
       if (!fresh.length) throw Error("NO_NEW_NEWS");
       const selected = await step.do("rank and deduplicate", AI_ONCE, () =>
@@ -184,14 +190,9 @@ export class DailyEdition extends WorkflowEntrypoint<Env, { day: string }> {
         publishedEvents.push(result.value);
         evidence.push({ event: e });
       }
-      const local = news.filter((a) => a.section === "vancouver").length,
-        canada = news.filter((a) => a.section === "canada").length;
       const note = [
-        local < 10
-          ? `در این نسخه ${local.toLocaleString("fa-IR")} خبر ونکوور انتخاب شد؛ خبر قابل تأیید و مرتبط بیشتری در بازهٔ بررسی موجود نبود.`
-          : "",
-        canada < 2
-          ? "تعداد خبرهای کانادا کمتر از هدف روزانه است؛ برای تکمیل تعداد، خبر تأییدنشده اضافه نشده است."
+        news.length < 13
+          ? "فقط گزارش‌های مرتبط و تأییدشده منتشر شده‌اند؛ تعداد خبرها ممکن است در هر بخش متفاوت باشد."
           : "",
         publishedEvents.length < 3
           ? "رویدادهای کمتری با زمان و جزئیات قابل تأیید در دسترس بود."

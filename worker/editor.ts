@@ -7,6 +7,7 @@ import type {
   Edition,
 } from "../shared/schema";
 import { editionSchema } from "../shared/schema";
+import { sections, sectionLimit, type Section } from "../shared/sections";
 import { generate } from "./ai";
 import { db, type Env } from "./db";
 import { ensureCategoryImage } from "./images";
@@ -59,21 +60,19 @@ export async function selectNews(
     day,
     "selection",
     selectionSchema,
-    `Select at most 10 Vancouver or British Columbia stories relevant to Metro Vancouver readers and 3 important Canada stories. Prioritize immigration and practical public-service updates; reject provincial announcements with no clear relevance to readers. Prefer last 24h, expand to 72h only for practical relevance. Maximize public impact, timeliness, practical value and topic diversity. Exclude promotions and weak local relevance. Deduplicate underlying events across sources. Return lowercase ASCII eventKey for underlying event. Do not repeat any prior event unless supplied material proves a significant new development. Match prior eventKeys when reporting the same event. All IDs must be exact candidate IDs; score 0-100.`,
+    `Select at most 13 important Canadian stories across the country. Aim for 5-7 national or other-regional stories and at least one genuinely important story per available city (Vancouver, Toronto, Calgary, Ottawa, Montreal, Edmonton); maximum 10 general Canada and 3 per city. Cover politics, economy, immigration, crime and public safety, housing, jobs, health, science, technology, sports, culture and society, based only on supplied material. Exclude routine weather forecasts and promotions; major severe-weather hazards are eligible. A city label must represent real local relevance, not just a minister or office location. Never fill a quota with weak news. Prefer last 24h, expand to 72h only for practical relevance. Maximize public impact, timeliness, practical value and topic diversity. Exclude promotions and weak local relevance. Deduplicate underlying events across sources. Return lowercase ASCII eventKey for underlying event. Do not repeat any prior event unless supplied material proves a significant new development. Match prior eventKeys when reporting the same event. All IDs must be exact candidate IDs; score 0-100.`,
     {
       editionDay: day,
-      candidates: candidates.map(({ text, ...c }) => ({
-        ...c,
-        text: text.slice(0, 1800),
+      candidates: candidates.map(({ id, section, title, text, publishedAt }) => ({
+        id, section, title: title.slice(0, 220), text: text.slice(0, 420), publishedAt,
       })),
-      previous,
+      previous: Array.isArray(previous) ? previous.slice(0, 80).map(({ id, event_key, facts }) => ({ id, event_key, facts: String(facts).slice(0, 160) })) : [],
     },
     3500,
   );
   const ids = new Set<string>(),
     keys = new Set<string>();
-  let local = 0,
-    canada = 0;
+  const counts = new Map<Section, number>();
   return result.selected
     .sort((a, b) => b.score - a.score)
     .filter((s) => {
@@ -86,14 +85,10 @@ export async function selectNews(
         !/^[a-z0-9-]{3,160}$/.test(s.eventKey)
       )
         return false;
-      if (
-        (c.section === "vancouver" && local >= 10) ||
-        (c.section === "canada" && canada >= 3)
-      )
-        return false;
+      if ((counts.get(c.section) || 0) >= sectionLimit(c.section)) return false;
       ids.add(s.id);
       keys.add(s.eventKey);
-      c.section === "vancouver" ? local++ : canada++;
+      counts.set(c.section, (counts.get(c.section) || 0) + 1);
       return true;
     });
 }
@@ -217,10 +212,7 @@ export function validateEdition(value: unknown, now: Date): Edition {
   const e = editionSchema.parse(value);
   const ids = [...e.articles, ...e.events].map((x) => x.id);
   if (new Set(ids).size !== ids.length) throw Error("DUPLICATE_ID");
-  if (
-    e.articles.filter((a) => a.section === "vancouver").length > 10 ||
-    e.articles.filter((a) => a.section === "canada").length > 3
-  )
+  if (sections.some((section) => e.articles.filter((a) => a.section === section).length > sectionLimit(section)))
     throw Error("QUOTA_EXCEEDED");
   for (const a of e.articles) {
     if (!inNewsWindow(a.publishedAt, now)) throw Error("NEWS_DATE_INVALID");

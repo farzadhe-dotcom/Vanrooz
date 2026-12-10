@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { sections, type Section } from "./sections";
 export const imageSchema = z.object({
   url: z
     .string()
@@ -20,7 +21,7 @@ export const imageSchema = z.object({
 });
 export const articleSchema = z.object({
   id: z.string().min(1),
-  section: z.enum(["vancouver", "canada"]),
+  section: z.enum(sections),
   category: z.string().min(2),
   headline: z.string().min(8).max(180),
   intro: z.string().min(30).max(800),
@@ -72,7 +73,7 @@ export interface Source {
   kind: "rss" | "events";
   url: string;
   hosts: string[];
-  section: "vancouver" | "canada";
+  section: Section;
   enabled: boolean;
   rightsReviewed: boolean;
   rightsNote: string;
@@ -90,7 +91,7 @@ export interface Candidate {
   publishedAt: string;
   text: string;
   hash: string;
-  section: "vancouver" | "canada";
+  section: Section;
   maxWords: number;
   imageKey: string;
 }

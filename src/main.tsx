@@ -19,7 +19,9 @@ import {
 import { sections, sectionLabels, matchesSection } from "../shared/sections";
 import { isFallbackImage } from "../shared/news-image";
 import { mergeNews } from "../shared/feed";
-const tabs = [["all", "آخرین مطالب"], ...sections.map((s) => [s, sectionLabels[s]] as const), ["events", "رویدادها"]] as const;
+import { topics as tabs, validTopic, matchesTopic, type Topic } from "../shared/topics";
+const cities = [["all", "همه شهرها"], ...sections.map((s) => [s, sectionLabels[s]] as const)] as const;
+const validCity = (value: string | null) => cities.find(([id])=>id===value)?.[0] || "all";
 const faNum = (n: number) => n.toLocaleString("fa-IR");
 const layouts = [["editorial", "روزنامه مدرن"], ["magazine", "مجله شهری"], ["briefing", "نبض خبر"]] as const;
 const getLayout = () => {
@@ -65,7 +67,7 @@ function Photo({ image, hero = false }: { image: ImageAsset; hero?: boolean }) {
 function Meta({ a }: { a: Article }) {
   return (
     <div className="meta">
-      <span>{a.category}</span>
+      <span>{a.category} · {sectionLabels[a.section]}</span>
       <time dateTime={a.publishedAt}>
         {dateLabels(localDay(new Date(a.publishedAt))).fa}
       </time>
@@ -147,7 +149,8 @@ function App() {
       const q = new URLSearchParams(location.search).get("date");
       return q && validDay(q) ? q : "";
     }),
-    [tab, setTab] = useState("all"),
+    [tab, setTab] = useState<Topic>(() => validTopic(new URLSearchParams(location.search).get("topic"))),
+    [city, setCity] = useState(() => validCity(new URLSearchParams(location.search).get("city"))),
     [edition, setEdition] = useState<Edition | null>(null),
     [feed, setFeed] = useState<Edition[]>([]),
     [dates, setDates] = useState<string[]>([]),
@@ -160,6 +163,8 @@ function App() {
   useEffect(() => {
     const f = () => {
       const q = new URLSearchParams(location.search);
+      setTab(validTopic(q.get("topic")));
+      setCity(validCity(q.get("city")));
       const requested = q.get("date");
       setDay(requested && validDay(requested) ? requested : "");
       const a = q.get("article"),
@@ -195,14 +200,22 @@ function App() {
       });
     return () => c.abort();
   }, [day]);
+  function filterQuery(d: string, t: Topic = tab, c = city) {
+    return { ...(d ? {date:d} : {}), ...(t !== "all" ? {topic:t} : {}), ...(c !== "all" ? {city:c} : {}) };
+  }
+  function changeFilter(t: Topic, c = city) {
+    const selectedCity = t === "events" ? "all" : c;
+    setTab(t); setCity(selectedCity); setDetail(null);
+    history.replaceState({}, "", pageQuery(filterQuery(day,t,selectedCity)));
+  }
   function choose(d: string) {
     setDay(d);
     setDetail(null);
-    history.pushState({}, "", pageQuery(d ? { date: d } : {}));
+    history.pushState({}, "", pageQuery(filterQuery(d)));
   }
   function open(type: "article" | "event", id: string) {
     setDetail({ type, id });
-    history.pushState({}, "", pageQuery({ date: id.slice(0, 10), [type]: id }));
+    history.pushState({}, "", pageQuery({ ...filterQuery(id.slice(0, 10)), [type]: id }));
     window.scrollTo(0, 0);
   }
   const a =
@@ -213,7 +226,8 @@ function App() {
       detail?.type === "event"
         ? feed.flatMap((d) => d.events).find((e) => e.id === detail.id)
         : null;
-  const news = mergeNews(feed).filter((a) => matchesSection(a.section, tab));
+  const news = mergeNews(feed).filter((a) => matchesSection(a.section, city) && matchesTopic(a, tab));
+  const events = feed.flatMap(d=>d.events).filter((e,i,all)=>all.findIndex(x=>x.id===e.id)===i && (day || occurrenceStatus(e.occurrences)!=="finished"));
   return (
     <>
       <a className="skip" href="#content">
@@ -256,16 +270,14 @@ function App() {
                 id={`tab-${key}`}
                 aria-controls="content"
                 onClick={() => {
-                  setTab(key);
-                  setDetail(null);
-                  history.replaceState({}, "", pageQuery(day ? { date: day } : {}));
+                  changeFilter(key);
                 }}
                 onKeyDown={(x) => {
                   if (x.key === "ArrowLeft" || x.key === "ArrowRight") {
                     x.preventDefault();
                     const i = tabs.findIndex((t) => t[0] === tab),
                       n = (i + (x.key === "ArrowLeft" ? 1 : -1) + tabs.length) % tabs.length;
-                    setTab(tabs[n][0]);
+                    changeFilter(tabs[n][0]);
                     document.getElementById(`tab-${tabs[n][0]}`)?.focus();
                   }
                 }}
@@ -280,6 +292,12 @@ function App() {
               : "نسخهٔ روزانه"}
           </span>
         </nav>
+        <div className="city-filter" aria-label="فیلتر شهر">
+          <span>شهر و منطقه</span>
+          <div className="city-options">
+            {cities.map(([key,label])=><button key={key} disabled={tab==="events"} aria-pressed={city===key} onClick={()=>changeFilter(tab,key)}>{label}</button>)}
+          </div>
+        </div>
         <div
           id="content"
           role="tabpanel"
@@ -400,11 +418,11 @@ function App() {
               <div className="section-head">
                 <div>
                   <span className="eyebrow">
-                    {tab === "events" ? "رویدادهای ونکوور" : "اخبار سراسر کانادا"}
+                    {tab === "events" ? "رویدادهای ونکوور" : city === "all" || city === "canada" ? "مجله پارسی ونکوور" : sectionLabels[city]}
                   </span>
                   <h1>{tabs.find(([key]) => key === tab)?.[1] || "آخرین مطالب"}</h1>
                 </div>
-                <span className="counts">{tab === "events" ? faNum(edition.events.length) + " رویداد" : faNum(news.length) + " خبر"}</span>
+                <span className="counts">{tab === "events" ? faNum(events.length) + " رویداد" : faNum(news.length) + " خبر"}</span>
               </div>
               {day && edition.note && <p className="notice">{edition.note}</p>}
               {tab !== "events" && !news.length && <div className="empty"><h2>در این بخش هنوز خبری منتشر نشده است</h2><p>خبرهای مرتبط پس از تأیید در اینجا نمایش داده می‌شوند.</p></div>}
@@ -427,19 +445,19 @@ function App() {
                   </div>
                 </section>
               )}
-              {(tab === "all" || tab === "events") && (
+              {(tab === "events" || (tab === "all" && events.length > 0 && ["all","canada","vancouver"].includes(city))) && (
                 <section className="events">
                   <div className="section-title">
                     <h2>رویدادهای منتخب ونکوور</h2>
                     {tab === "all" && (
-                      <button onClick={() => setTab("events")}>
+                      <button onClick={() => changeFilter("events")}>
                         همهٔ رویدادها ←
                       </button>
                     )}
                   </div>
-                  {edition.events.length ? (
+                  {events.length ? (
                     <div className="event-grid">
-                      {edition.events.map((e) => (
+                      {events.map((e) => (
                         <EventCard
                           key={e.id}
                           e={e}

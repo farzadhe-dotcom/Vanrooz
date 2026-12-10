@@ -774,3 +774,9 @@ body[data-layout="magazine"] .section-head{border-color:var(--brand-red)}
 .news-illustration-art .illustration-logo{width:clamp(75px,14vw,150px);height:auto;aspect-ratio:auto;object-fit:contain;border-radius:5px}
 .compact .news-illustration-art .illustration-logo{width:60px}
 @media(max-width:700px){.brand-logo{width:84px}.brand-wordmark{font-size:19px;padding-inline-start:8px}.brand small{font-size:10px}.brand{gap:7px}.archive-bar{flex-wrap:wrap;gap:7px}.archive-bar select{max-width:70%}.masthead .city{font-size:10px}}
+
+/* Independent topic navigation and region filter. */
+.city-filter{order:-1;display:flex;align-items:center;gap:14px;margin:0 0 18px;padding:11px 12px;background:#fff;border-inline-start:4px solid var(--brand-red);font-size:13px;color:#565b65;min-width:0}
+.city-filter>span{white-space:nowrap;font-weight:800}.city-options{display:flex;gap:6px;overflow-x:auto;min-width:0;scrollbar-width:thin}.city-options button{flex:0 0 auto;padding:6px 11px;border:1px solid #dedee2;border-radius:3px;background:#f7f7f8;color:#404244;white-space:nowrap}.city-options button[aria-pressed="true"]{background:#404244;border-color:#404244;color:white}.city-options button:disabled{opacity:.45;cursor:default}
+body[data-layout="magazine"] nav{background:white;margin-bottom:10px;padding-inline:12px;border-bottom:2px solid #dedee2}.archive-bar{margin-bottom:10px}.section-head .counts{white-space:nowrap}
+@media(max-width:700px){.city-filter{gap:7px;padding:7px 8px}.city-filter>span{font-size:11px}.city-options button{font-size:12px;padding:5px 8px}body[data-layout="magazine"] nav{padding-inline:5px}}

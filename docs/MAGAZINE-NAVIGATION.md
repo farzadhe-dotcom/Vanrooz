@@ -1,0 +1,2 @@
+# Magazine navigation
+Separate topic navigation from geographic filtering. Uses existing editorial category/headline for conservative deterministic matching, without new AI calls, database schema or publication changes. Unmatched stories remain in News and Latest. Events tab shows only already verified events; empty home events block omitted. No new sources or automated lifestyle content in this change.

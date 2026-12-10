@@ -2,8 +2,8 @@ import type { ImageAsset } from "./schema";
 // Fixed first-party editorial artwork, not a photograph of a news event.
 export const fallbackImageUrl = "https://parsivancouver.com/photos/news-brief.svg";
 export const fallbackNewsImage: ImageAsset = {
-  url: fallbackImageUrl, alt: "طرح گرافیکی ون‌روز؛ تصویر واقعی خبر نیست",
-  creator: "ون‌روز", sourceUrl: fallbackImageUrl,
+  url: fallbackImageUrl, alt: "طرح گرافیکی پارسی ونکوور؛ تصویر واقعی خبر نیست",
+  creator: "پارسی ونکوور", sourceUrl: fallbackImageUrl,
   licence: "طرح اختصاصی", licenceUrl: fallbackImageUrl,
   related: false, changes: "",
 };

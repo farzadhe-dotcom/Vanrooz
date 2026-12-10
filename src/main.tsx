@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/vazirmatn";
 import "./style.css";
+import CityEvents from "./CityEvents";
 import {
   dateLabels,
   localDay,
@@ -303,7 +304,7 @@ function App() {
           aria-labelledby={`tab-${tab}`}
           aria-live="polite"
         >
-          {status === "loading" ? (
+          {tab === "events" && !detail ? <CityEvents /> : status === "loading" ? (
             <div className="empty">
               <span className="spinner" />
               <h1>در حال دریافت نسخه…</h1>
@@ -425,6 +426,7 @@ function App() {
               </div>
               {day && edition.note && <p className="notice">{edition.note}</p>}
               {tab !== "events" && !news.length && <div className="empty"><h2>در این بخش هنوز خبری منتشر نشده است</h2><p>خبرهای مرتبط پس از تأیید در اینجا نمایش داده می‌شوند.</p></div>}
+              {tab === "all" && ["all","bc","vancouver"].includes(city) && <button className="events-home-link" onClick={()=>{changeFilter("events");window.scrollTo(0,0)}}><span><strong>امشب کجا بریم؟</strong><small>ایونت‌های ایرانی، کنسرت‌ها و تفریحات مترو ونکوور</small></span><span aria-hidden="true">←</span></button>}
               {tab !== "events" && news.length > 0 && (
                 <section className="top-stories" aria-label="خبرهای منتخب">
                   <Story

@@ -19,7 +19,7 @@ import {
 } from "../shared/schema";
 const tabs = [
   ["all", "گزیدهٔ روز"],
-  ["vancouver", "ونکوور"],
+  ["vancouver", "ونکوور و بریتیش کلمبیا"],
   ["canada", "کانادا"],
   ["events", "رویدادها"],
 ] as const;
@@ -346,7 +346,7 @@ function App() {
                 </div>
                 {a.olderReason && <p className="notice">{a.olderReason}</p>}
                 <footer className="article-source">
-                  منبع: {a.sourceName}
+                  منبع: {a.sourceUrl ? <a href={a.sourceUrl} target="_blank" rel="noopener noreferrer">{a.sourceName} — متن اصلی</a> : a.sourceName}
                   <br />
                   انتشار اصلی:{" "}
                   {dateLabels(localDay(new Date(a.publishedAt))).fa}
@@ -415,7 +415,7 @@ function App() {
                     edition.articles.filter((a) => a.section === "vancouver")
                       .length,
                   )}{" "}
-                  خبر ونکوور ·{" "}
+                  خبر ونکوور و بریتیش کلمبیا ·{" "}
                   {faNum(
                     edition.articles.filter((a) => a.section === "canada")
                       .length,

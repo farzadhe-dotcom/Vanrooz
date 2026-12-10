@@ -27,6 +27,7 @@ export const articleSchema = z.object({
   paragraphs: z.array(z.string().min(20).max(1800)).min(1).max(8),
   publishedAt: z.string().datetime({ offset: true }),
   sourceName: z.string().min(1),
+  sourceUrl: z.string().url().refine((u) => new URL(u).protocol === "https:").optional(),
   olderReason: z.string(),
   image: imageSchema,
 });
@@ -77,6 +78,7 @@ export interface Source {
   rightsNote: string;
   maxWords: number;
   selector?: string;
+  feedOnly?: boolean;
   imageKey: string;
 }
 export interface Candidate {

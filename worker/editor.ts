@@ -98,46 +98,41 @@ export async function writeArticle(
   day: string,
   c: Candidate,
 ) {
-  const instructions = `Write an ORIGINAL factual Persian report, never a full translation or close paraphrase. Maximum ${c.maxWords} Persian whitespace-delimited words TOTAL across headline, intro and paragraphs. Usually 2-4 paragraphs, but only when evidence supports it. Intro must not be repeated in paragraphs. No direct quotations. No links. Claims must each carry an exact short English evidence span copied from supplied text; these are private audit data. Do not pad or add unsourced background. Attribute disputed claims explicitly. Numbers/names/dates must be supported. The category must be Persian.`;
-  const r = await generate(
-    env,
-    run,
-    day,
-    "persian_report",
-    reportSchema,
-    instructions,
-    c,
-    2200,
-  );
-  if (
-    r.claims.some((x) => !c.text.includes(x.evidence) || x.evidence.length < 8)
-  )
-    throw Error("EVIDENCE_SPAN_INVALID");
-  const total = [r.headline, r.intro, ...r.paragraphs].join(" ");
-  if (
-    total.split(/\s+/).length > c.maxWords ||
-    !/[\u0600-\u06ff]/.test(total) ||
-    /https?:\/\//i.test(total) ||
-    r.paragraphs.includes(r.intro)
-  )
-    throw Error("EDITORIAL_LIMIT");
-  const v = await generate(
-    env,
-    run,
-    day,
-    "verify_report",
-    verifySchema,
-    "Independently audit EVERY factual assertion in the complete Persian report against the supplied source. Reject unsupported background, changed numbers, dates, causal claims, certainty, mistranslations or allegations presented as facts. Reject unnatural Persian, padded repetition, close paraphrases or recreation of the complete source. Evidence spans alone do not prove report accuracy. supported=true only if every assertion is supported; originalReport=true only if this is a concise original factual report.",
-    { source: c, report: r },
-    1200,
-  );
-  if (
-    !v.supported ||
-    !v.naturalPersian ||
-    !v.originalReport ||
-    v.problems.length
-  )
-    throw Error("EDITORIAL_REVIEW_FAILED");
+  const instructions = `Write a short ORIGINAL factual Persian news brief, not a full translation or a close paraphrase. Aim for 35–65 Persian whitespace-delimited words TOTAL across headline, intro and paragraphs, never more than ${c.maxWords}. Use a short headline, an intro of at least 30 characters and ONE additional factual paragraph of at least 20 characters. Choose only the most important facts; omit secondary details, ceremonial context, names of funds and official titles when unnecessary. Do not follow the source sentence order or reproduce all details. Use simple natural Persian; avoid literal translations of administrative program names. Keep qualifications, amounts, dates, scope and uncertainty accurate; do not turn an announcement into an accomplished action or a goal into a requirement. Do not add claims about what the source omitted. No repetition, quotations, links or unsupported background. Claims must each carry a verbatim English evidence span of at least 8 characters from the supplied source title or text. Include only facts supported by those fields. Category must be Persian.`;
+  const audit = "Independently audit EVERY factual assertion in the complete Persian report against the supplied source title and text. Reject unsupported background, changed numbers, dates, causal claims, certainty, mistranslations or allegations presented as facts. Reject unnatural Persian, padded repetition, close paraphrases or recreation of the complete source. A short factual selection in independently organized natural Persian may share unavoidable names, dates or figures with the source; that alone is not close paraphrase. Evidence spans alone do not prove accuracy. supported=true only if every assertion is supported; originalReport=true only if this is a concise original factual report. Return an empty problems array only if all checks pass; otherwise give specific actionable corrections.";
+  let feedback: string[] = [];
+  let priorDraft: z.infer<typeof reportSchema> | undefined;
+  let accepted: { draft: z.infer<typeof reportSchema>; review: z.infer<typeof verifySchema> } | undefined;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const r = await generate(
+      env, run, day, attempt ? "revise_persian_report" : "persian_brief",
+      reportSchema,
+      instructions + (attempt ? " Revise the rejected draft using the audit feedback as suggestions, not evidence. Remove any doubtful claim rather than inventing a correction; write a substantially shorter brief if needed. Rebuild the evidence spans from the original source." : ""),
+      attempt ? { source: c, previousDraft: priorDraft, feedback } : c,
+      1700,
+    );
+    priorDraft = r;
+    const total = [r.headline, r.intro, ...r.paragraphs].join(" ");
+    if (r.claims.some(x => x.evidence.length < 8 || (!c.text.includes(x.evidence) && !c.title.includes(x.evidence)))) {
+      feedback = ["Evidence spans must match the supplied title or text exactly, with at least 8 characters."];
+      continue;
+    }
+    if (total.trim().split(/\s+/).length > c.maxWords || !/[\u0600-\u06ff]/.test(total) ||
+        /https?:\/\//i.test(total) || r.paragraphs.includes(r.intro) ||
+        r.headline.length < 8 || r.headline.length > 180 || r.intro.length < 30 || r.intro.length > 800 ||
+        r.paragraphs.some(p => p.length < 20 || p.length > 1800) || r.category.length < 2) {
+      feedback = ["Use a valid short Persian headline, intro and distinct factual paragraph within all length and format limits."];
+      continue;
+    }
+    const v = await generate(env, run, day, "verify_brief", verifySchema, audit, { source: c, report: r }, 1200);
+    if (v.supported && v.naturalPersian && v.originalReport && v.problems.length === 0) {
+      accepted = { draft: r, review: v };
+      break;
+    }
+    feedback = v.problems.length ? v.problems : ["The review did not pass all factual, language and originality checks. Remove unsupported or unnecessary details."];
+  }
+  if (!accepted) throw Error("EDITORIAL_REVIEW_FAILED");
+  const { draft: r, review: v } = accepted;
   return {
     article: {
       id: `${day}-${c.id.slice(0, 18)}`,

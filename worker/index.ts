@@ -16,6 +16,7 @@ import {
   validateEdition,
 } from "./editor";
 import type { Candidate, Article, EventItem } from "../shared/schema";
+import { reviewItem } from "./review-item";
 const RETRY = {
   retries: {
     limit: 2,
@@ -109,7 +110,8 @@ export class DailyEdition extends WorkflowEntrypoint<Env, { day: string }> {
       );
       const news: Article[] = [],
         evidence: unknown[] = [],
-        processed: any[] = [];
+        processed: any[] = [],
+        rejected: { id: string; code: string }[] = [];
       for (const selection of selected) {
         if (
           previous.some((p) => p.event_key === selection.eventKey) &&
@@ -117,11 +119,16 @@ export class DailyEdition extends WorkflowEntrypoint<Env, { day: string }> {
         )
           continue;
         const c = fresh.find((c) => c.id === selection.id)!;
-        const report = await step.do(
+        const result = await step.do(
           `write and verify ${c.id.slice(0, 20)}`,
           AI_ONCE,
-          () => writeArticle(this.env, run, day, c),
+          () => reviewItem(() => writeArticle(this.env, run, day, c)),
         );
+        if (!result.ok) {
+          rejected.push({ id: c.id, code: result.code });
+          continue;
+        }
+        const report = result.value;
         news.push(report.article);
         evidence.push(report.evidence);
         processed.push({
@@ -131,6 +138,7 @@ export class DailyEdition extends WorkflowEntrypoint<Env, { day: string }> {
           facts: c.title + "\n" + c.text.slice(0, 5000),
         });
       }
+      if (!news.length) throw Error("NO_APPROVED_NEWS");
       const publishedEvents: EventItem[] = [];
       // Explicit, verified occurrences; duplicate event URLs are collapsed.
       const grouped = new Map<string, VerifiedEvent>();
@@ -166,11 +174,14 @@ export class DailyEdition extends WorkflowEntrypoint<Env, { day: string }> {
         .map((id) => options.find((e) => e.id === id))
         .filter((e): e is VerifiedEvent => !!e);
       for (const e of uniqueEvents) {
-        publishedEvents.push(
-          await step.do(`event ${e.id.slice(0, 20)}`, AI_ONCE, () =>
-            writeEvent(this.env, run, day, e),
-          ),
+        const result = await step.do(`event ${e.id.slice(0, 20)}`, AI_ONCE, () =>
+          reviewItem(() => writeEvent(this.env, run, day, e)),
         );
+        if (!result.ok) {
+          rejected.push({ id: e.id, code: result.code });
+          continue;
+        }
+        publishedEvents.push(result.value);
         evidence.push({ event: e });
       }
       const local = news.filter((a) => a.section === "vancouver").length,
@@ -185,6 +196,7 @@ export class DailyEdition extends WorkflowEntrypoint<Env, { day: string }> {
         publishedEvents.length < 3
           ? "رویدادهای کمتری با زمان و جزئیات قابل تأیید در دسترس بود."
           : "",
+        rejected.length ? "مطالبی که از کنترل کیفیت عبور نکردند، منتشر نشده‌اند." : "",
         health.some((h) => !h.ok)
           ? "برخی منابع هنگام تهیهٔ این نسخه در دسترس نبودند."
           : "",
@@ -218,6 +230,7 @@ export class DailyEdition extends WorkflowEntrypoint<Env, { day: string }> {
               sources: health,
               collected: candidates.length,
               selected: news.length,
+              rejected,
               events: publishedEvents.length,
               searchCalls: 0,
             },

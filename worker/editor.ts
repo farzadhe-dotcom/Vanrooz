@@ -9,6 +9,7 @@ import type {
 import { editionSchema } from "../shared/schema";
 import { generate } from "./ai";
 import { db, type Env } from "./db";
+import { ensureCategoryImage } from "./images";
 import type { VerifiedEvent } from "./collect";
 import { inNewsWindow } from "./collect";
 export const selectionSchema = z.object({
@@ -42,7 +43,7 @@ export async function imageFor(env: Env, key: string): Promise<ImageAsset> {
     env,
     `image_assets?id=eq.${encodeURIComponent(key)}&select=metadata`,
   );
-  if (!rows[0]) throw Error("LICENSED_IMAGE_MISSING");
+  if (!rows[0]) return ensureCategoryImage(env, key);
   return rows[0].metadata;
 }
 export async function selectNews(
@@ -58,7 +59,7 @@ export async function selectNews(
     day,
     "selection",
     selectionSchema,
-    `Select at most 10 Vancouver and 3 important Canada stories. Prefer last 24h, expand to 72h only for practical relevance. Maximize public impact, timeliness, practical value and topic diversity. Exclude promotions and weak local relevance. Deduplicate underlying events across sources. Return lowercase ASCII eventKey for underlying event. Do not repeat any prior event unless supplied material proves a significant new development. Match prior eventKeys when reporting the same event. All IDs must be exact candidate IDs; score 0-100.`,
+    `Select at most 10 Vancouver or British Columbia stories relevant to Metro Vancouver readers and 3 important Canada stories. Prioritize immigration and practical public-service updates; reject provincial announcements with no clear relevance to readers. Prefer last 24h, expand to 72h only for practical relevance. Maximize public impact, timeliness, practical value and topic diversity. Exclude promotions and weak local relevance. Deduplicate underlying events across sources. Return lowercase ASCII eventKey for underlying event. Do not repeat any prior event unless supplied material proves a significant new development. Match prior eventKeys when reporting the same event. All IDs must be exact candidate IDs; score 0-100.`,
     {
       editionDay: day,
       candidates: candidates.map(({ text, ...c }) => ({
@@ -152,6 +153,7 @@ export async function writeArticle(
       paragraphs: r.paragraphs,
       publishedAt: c.publishedAt,
       sourceName: c.sourceName,
+      sourceUrl: c.url,
       olderReason:
         Date.now() - Date.parse(c.publishedAt) > 86400000
           ? "این خبر از ۲۴ تا ۷۲ ساعت گذشته، به‌دلیل اهمیت و کاربرد آن انتخاب شده است."

@@ -1,3 +1,4 @@
+import { refreshStoryImages, attachStoryImages } from "./story-images";
 import {
   WorkflowEntrypoint,
   type WorkflowEvent,
@@ -311,6 +312,7 @@ const json = (x: unknown, status = 200) =>
 export default {
   async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext) {
     const now = new Date(event.scheduledTime);
+    if(event.cron === "*/15 * * * *") { ctx.waitUntil(refreshStoryImages(env,now).catch(()=>console.error("IMAGE_REFRESH_FAILED"))); return; }
     const slot = morningSlot(now);
     if (env.UPDATES_PAUSED === "true" || !slot) return;
     const day = localDay(now);
@@ -332,6 +334,7 @@ export default {
           configured: !!env.SUPABASE_URL,
           databaseReadConfigured: !!env.SUPABASE_URL && !!env.SUPABASE_PUBLISHABLE_KEY,
           updatesPaused: env.UPDATES_PAUSED === "true",
+          imageAIConfigured: !!env.AI,
         });
       if (url.pathname.startsWith("/api/admin/")) {
         if (!(await owner(request, env)))
@@ -369,7 +372,7 @@ export default {
       if (url.pathname === "/api/feed" && request.method === "GET") {
         if (!env.SUPABASE_URL) return json({ editions: [], dates: [], latest: null, status: "unconfigured" });
         const rows = await db<{day:string;payload:unknown}[]>(env, `editions?day=lte.${localDay()}&select=day,payload&order=day.desc&limit=10`, {}, false);
-        return json({ editions: rows.map(r=>r.payload), dates: rows.map(r=>r.day), latest: rows[0]?.day || null, status: rows.length ? "published" : "missing" });
+        return json({ editions: await attachStoryImages(env,rows.map(r=>r.payload)), dates: rows.map(r=>r.day), latest: rows[0]?.day || null, status: rows.length ? "published" : "missing" });
       }
       if (
         url.pathname.startsWith("/api/editions/") &&
@@ -409,7 +412,7 @@ export default {
           state = runs[0]?.state || "missing";
         }
         return json({
-          edition: rows[0]?.payload || null,
+          edition: rows[0] ? (await attachStoryImages(env,[rows[0].payload]))[0] : null,
           dates: calendar.map((x) => x.day),
           latest: latest[0]?.day || null,
           status: state,

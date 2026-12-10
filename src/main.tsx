@@ -19,6 +19,7 @@ import {
 } from "../shared/schema";
 import { regions as cities, validRegion as validCity, matchesRegion, articlePlace, regionLabel } from "../shared/regions";
 import { isFallbackImage } from "../shared/news-image";
+import { isAIImage } from "../shared/story-image";
 import { mergeNews } from "../shared/feed";
 import { topics as tabs, validTopic, matchesTopic, type Topic } from "../shared/topics";
 
@@ -49,8 +50,8 @@ function Photo({ image, hero = false }: { image: ImageAsset; hero?: boolean }) {
   return (
     <figure className={hero ? "photo hero-photo" : "photo"}>
       <img src={image.url} alt={image.alt} loading={hero ? "eager" : "lazy"} onError={() => setBroken(true)} />
-      {image.related && <span className="related">عکس مرتبط</span>}
-      <figcaption>
+      {isAIImage(image) ? <span className="related ai-image-label">تصویرسازی هوش مصنوعی</span> : image.related && <span className="related">عکس مرتبط</span>}
+      {isAIImage(image) ? <figcaption>تصویرسازی هوش مصنوعی؛ عکس واقعی خبر نیست.</figcaption> : <figcaption>
         عکس: {image.creator} ·{" "}
         <a href={image.sourceUrl} target="_blank" rel="noopener noreferrer">
           منبع عکس
@@ -60,7 +61,7 @@ function Photo({ image, hero = false }: { image: ImageAsset; hero?: boolean }) {
           {image.licence}
         </a>
         {image.changes && ` · ${image.changes}`}
-      </figcaption>
+      </figcaption>}
     </figure>
   );
 }

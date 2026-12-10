@@ -18,6 +18,7 @@ import {
 import type { Candidate, Article, EventItem } from "../shared/schema";
 import { reviewItem } from "./review-item";
 import { sections } from "../shared/sections";
+import { runTask, type EditorialTask } from "./tasks";
 const RETRY = {
   retries: {
     limit: 2,
@@ -30,6 +31,34 @@ const AI_ONCE = {
   retries: { limit: 0, delay: "1 second" as const },
   timeout: "5 minutes" as const,
 };
+type SourceResult = { ok: boolean; news: Candidate[]; events: VerifiedEvent[] };
+export class EditorialTaskWorkflow extends WorkflowEntrypoint<Env, EditorialTask> {
+  async run(event: WorkflowEvent<EditorialTask>, step: WorkflowStep) {
+    const task = event.payload;
+    if (this.env.UPDATES_PAUSED === "true") throw Error("UPDATES_PAUSED");
+    if (task.kind === "source") {
+      const source = sources.find(s => s.id === task.sourceId && s.enabled && s.rightsReviewed);
+      if (!source) throw Error("SOURCE_NOT_APPROVED");
+      return step.do("collect source", AI_ONCE, async (): Promise<SourceResult> => {
+        await upsert(this.env, "sources", { id: source.id, config: source, checked_at: new Date().toISOString() });
+        try {
+          return {
+            ok: true,
+            news: source.kind === "rss" ? await collectNews(source, new Date(task.timestamp)) : [],
+            events: source.kind === "events" ? await collectEvents(source, new Date(task.timestamp)) : [],
+          };
+        } catch {
+          return { ok: false, news: [], events: [] };
+        }
+      });
+    }
+    if (task.kind === "article") return step.do("write and verify article", AI_ONCE, () =>
+      reviewItem(() => writeArticle(this.env, task.run, task.day, task.candidate)));
+    if (task.kind === "event") return step.do("write and verify event", AI_ONCE, () =>
+      reviewItem(() => writeEvent(this.env, task.run, task.day, task.event)));
+    throw Error("INVALID_TASK");
+  }
+}
 export class DailyEdition extends WorkflowEntrypoint<Env, { day: string }> {
   async run(event: WorkflowEvent<{ day: string }>, step: WorkflowStep) {
     const run = event.instanceId,
@@ -61,32 +90,9 @@ export class DailyEdition extends WorkflowEntrypoint<Env, { day: string }> {
       for (const source of sources.filter(
         (s) => s.enabled && s.rightsReviewed,
       )) {
-        const result = await step.do(
-          `collect ${source.id}`,
-          RETRY,
-          async () => {
-            await upsert(this.env, "sources", {
-              id: source.id,
-              config: source,
-              checked_at: new Date().toISOString(),
-            });
-            try {
-              return {
-                ok: true,
-                news:
-                  source.kind === "rss"
-                    ? await collectNews(source, event.timestamp)
-                    : [],
-                events:
-                  source.kind === "events"
-                    ? await collectEvents(source, event.timestamp)
-                    : [],
-              };
-            } catch {
-              return { ok: false, news: [], events: [] };
-            }
-          },
-        );
+        const result = await runTask<SourceResult>(this.env, step, `collect ${source.id}`, {
+          kind: "source", run, day, sourceId: source.id, timestamp: event.timestamp.toISOString(),
+        });
         candidates.push(...result.news);
         events.push(...result.events);
         health.push({
@@ -125,11 +131,11 @@ export class DailyEdition extends WorkflowEntrypoint<Env, { day: string }> {
         )
           continue;
         const c = fresh.find((c) => c.id === selection.id)!;
-        const result = await step.do(
-          `write and verify ${c.id.slice(0, 20)}`,
-          AI_ONCE,
-          () => reviewItem(() => writeArticle(this.env, run, day, c)),
-        );
+        const result = await runTask<
+          { ok: true; value: Awaited<ReturnType<typeof writeArticle>> } | { ok: false; code: string }
+        >(this.env, step, `write and verify ${c.id.slice(0, 20)}`, {
+          kind: "article", run, day, candidate: c,
+        });
         if (!result.ok) {
           rejected.push({ id: c.id, code: result.code });
           continue;
@@ -180,9 +186,11 @@ export class DailyEdition extends WorkflowEntrypoint<Env, { day: string }> {
         .map((id) => options.find((e) => e.id === id))
         .filter((e): e is VerifiedEvent => !!e);
       for (const e of uniqueEvents) {
-        const result = await step.do(`event ${e.id.slice(0, 20)}`, AI_ONCE, () =>
-          reviewItem(() => writeEvent(this.env, run, day, e)),
-        );
+        const result = await runTask<
+          { ok: true; value: EventItem } | { ok: false; code: string }
+        >(this.env, step, `event ${e.id.slice(0, 20)}`, {
+          kind: "event", run, day, event: e,
+        });
         if (!result.ok) {
           rejected.push({ id: e.id, code: result.code });
           continue;

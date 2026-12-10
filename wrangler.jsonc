@@ -17,6 +17,11 @@
       "name": "vanrooz-daily",
       "binding": "DAILY",
       "class_name": "DailyEdition"
+    },
+    {
+      "name": "vanrooz-editorial-task",
+      "binding": "EDITORIAL",
+      "class_name": "EditorialTaskWorkflow"
     }
   ],
   "triggers": { "crons": ["0 15,16 * * *"] },

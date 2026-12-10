@@ -4,7 +4,7 @@ const fmt=(s:string)=>new Intl.DateTimeFormat("fa-IR",{timeZone:"Etc/GMT+7",week
 const hour=(s:string)=>new Intl.DateTimeFormat("fa-IR",{timeZone:"Etc/GMT+7",hour:"2-digit",minute:"2-digit"}).format(new Date(s));
 export default function CityEvents(){
  const [items,setItems]=useState<CatalogItem[]>([]),[city,setCity]=useState("all"),[category,setCategory]=useState("all"),[period,setPeriod]=useState<TimeFilter>("tonight"),[status,setStatus]=useState("loading"),[now,setNow]=useState(()=>new Date());
- useEffect(()=>{const ctrl=new AbortController();fetch("/api/city-events",{signal:ctrl.signal}).then(async r=>{if(!r.ok)throw Error();return r.json()}).then(d=>{setItems(catalogItem.array().parse(d.events));setStatus("ready")}).catch(e=>{if(e.name!=="AbortError")setStatus("error")});return()=>ctrl.abort()},[]);
+ useEffect(()=>{const ctrl=new AbortController();fetch("/api/city-events",{signal:ctrl.signal}).then(async r=>{if(!r.ok)throw Error();return r.json()}).then(d=>{setItems(catalogItem.array().parse((d as {events: unknown}).events));setStatus("ready")}).catch(e=>{if(e.name!=="AbortError")setStatus("error")});return()=>ctrl.abort()},[]);
  useEffect(()=>{const timer=setInterval(()=>setNow(new Date()),60000);return()=>clearInterval(timer)},[]);
  const results=filterCatalog(items,city,category,period,now);
  const iranian=filterCatalog(items,city,"persian","all",now).length;

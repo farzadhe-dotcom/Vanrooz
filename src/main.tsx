@@ -21,13 +21,25 @@ import { sections, sectionLabels, matchesSection } from "../shared/sections";
 import { isFallbackImage } from "../shared/news-image";
 const tabs = [["all", "گزیدهٔ روز"], ...sections.map((s) => [s, sectionLabels[s]] as const), ["events", "رویدادها"]] as const;
 const faNum = (n: number) => n.toLocaleString("fa-IR");
+const layouts = [["editorial", "روزنامه مدرن"], ["magazine", "مجله شهری"], ["briefing", "نبض خبر"]] as const;
+const getLayout = () => {
+  const value = new URLSearchParams(location.search).get("layout");
+  return layouts.find(([id]) => id === value)?.[0] || "";
+};
+const pageQuery = (values: Record<string, string>) => {
+  const q = new URLSearchParams(values);
+  const layout = getLayout();
+  if (layout) q.set("layout", layout);
+  return "?" + q.toString();
+};
+document.body.dataset.layout = getLayout();
 function Photo({ image, hero = false }: { image: ImageAsset; hero?: boolean }) {
   const [broken, setBroken] = useState(false);
   useEffect(() => setBroken(false), [image.url]);
   if (isFallbackImage(image) || broken) return (
     <figure className={hero ? "photo hero-photo news-illustration" : "photo news-illustration"}>
-      <div className="news-illustration-art" role="img" aria-label="طرح گرافیکی ون‌روز؛ تصویر واقعی خبر نیست">
-        <span aria-hidden="true">و</span><strong>ون‌روز</strong><small>VANROOZ</small>
+      <div className="news-illustration-art" role="img" aria-label="طرح گرافیکی پارسی ونکوور؛ تصویر واقعی خبر نیست">
+        <span aria-hidden="true" className="illustration-p">P</span><strong>پارسی ونکوور</strong><small dir="ltr">parsivancouver.com</small>
       </div>
       <figcaption>طرح گرافیکی؛ تصویر واقعی خبر نیست</figcaption>
     </figure>
@@ -81,7 +93,7 @@ function Story({
         <Meta a={a} />
         <h2>
           <a
-            href={`?article=${a.id}`}
+            href={pageQuery({ article: a.id, date: a.id.slice(0, 10) })}
             onClick={(e) => {
               e.preventDefault();
               onOpen();
@@ -114,7 +126,7 @@ function EventCard({ e, onOpen }: { e: EventItem; onOpen: () => void }) {
         </span>
         <h3>
           <a
-            href={`?event=${e.id}`}
+            href={pageQuery({ event: e.id, date: e.id.slice(0, 10) })}
             onClick={(x) => {
               x.preventDefault();
               onOpen();
@@ -186,11 +198,11 @@ function App() {
   function choose(d: string) {
     setDay(d);
     setDetail(null);
-    history.pushState({}, "", `?date=${d}`);
+    history.pushState({}, "", pageQuery({ date: d }));
   }
   function open(type: "article" | "event", id: string) {
     setDetail({ type, id });
-    history.pushState({}, "", `?date=${day}&${type}=${id}`);
+    history.pushState({}, "", pageQuery({ date: day, [type]: id }));
     window.scrollTo(0, 0);
   }
   const a =
@@ -210,11 +222,9 @@ function App() {
       </a>
       <header>
         <div className="masthead">
-          <a href="/" className="brand" aria-label="ون‌روز، صفحهٔ اصلی">
-            <span className="brand-mark">و</span>
-            <span>
-              ون‌روز<small lang="en">VANROOZ</small>
-            </span>
+          <a href={getLayout() ? pageQuery({}) : "/"} className="brand" aria-label="پارسی ونکوور، صفحهٔ اصلی">
+            <span className="brand-mark" aria-hidden="true">P</span>
+            <span className="brand-wordmark">پارسی ونکوور<small lang="en" dir="ltr">parsivancouver.com</small></span>
           </a>
           <span className="tagline">کانادا، به زبان فارسی</span>
           <span className="city">
@@ -222,6 +232,11 @@ function App() {
           </span>
         </div>
       </header>
+      {getLayout() && <aside className="layout-preview" aria-label="انتخاب پیش‌نمایش طراحی">
+        <span>پیش‌نمایش طراحی سایت</span>
+        {layouts.map(([id, label]) => <a key={id} href={"?layout=" + id + "&date=" + day} aria-current={getLayout() === id ? "page" : undefined}>{label}</a>)}
+        <a href={"?date=" + day}>نسخه فعلی</a>
+      </aside>}
       <main>
         <section aria-label="تقویم ده روز اخیر" className="calendar-section">
           <div className="calendar-label">
@@ -271,7 +286,7 @@ function App() {
                 onClick={() => {
                   setTab(key);
                   setDetail(null);
-                  history.replaceState({}, "", `?date=${day}`);
+                  history.replaceState({}, "", pageQuery({ date: day }));
                 }}
                 onKeyDown={(x) => {
                   if (x.key === "ArrowLeft" || x.key === "ArrowRight") {
@@ -314,7 +329,7 @@ function App() {
             </div>
           ) : !edition ? (
             <div className="empty">
-              <span className="eyebrow">ون‌روز / {dateLabels(day).fa}</span>
+              <span className="eyebrow">پارسی ونکوور / {dateLabels(day).fa}</span>
               <h1>
                 {day === today
                   ? "نسخهٔ امروز هنوز منتشر نشده است"
@@ -358,7 +373,7 @@ function App() {
                   انتشار اصلی:{" "}
                   {dateLabels(localDay(new Date(a.publishedAt))).fa}
                   <br />
-                  گزارش فارسی ون‌روز بر پایهٔ اطلاعات منبع، با کمک هوش مصنوعی.
+                  گزارش فارسی پارسی ونکوور بر پایهٔ اطلاعات منبع، با کمک هوش مصنوعی.
                 </footer>
               </article>
             ) : e ? (
@@ -490,9 +505,7 @@ function App() {
         </div>
       </main>
       <footer className="site-footer">
-        <div className="brand footer-brand">
-          ون‌روز <small>VANROOZ</small>
-        </div>
+        <div className="brand footer-brand"><span className="brand-wordmark">پارسی ونکوور<small dir="ltr">parsivancouver.com</small></span></div>
         <p>گزارش‌های فارسی بر پایهٔ منابع خبری، با کمک هوش مصنوعی.</p>
         <p>
           «عکس مرتبط» تصویر مستند خبر یا رویداد نیست. تاریخ و ساعت رویدادها به

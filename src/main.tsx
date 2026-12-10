@@ -16,12 +16,11 @@ import {
   type EventItem,
   type ImageAsset,
 } from "../shared/schema";
-import { sections, sectionLabels, matchesSection } from "../shared/sections";
+import { regions as cities, validRegion as validCity, matchesRegion, articlePlace, regionLabel } from "../shared/regions";
 import { isFallbackImage } from "../shared/news-image";
 import { mergeNews } from "../shared/feed";
 import { topics as tabs, validTopic, matchesTopic, type Topic } from "../shared/topics";
-const cities = [["all", "همه شهرها"], ...sections.map((s) => [s, sectionLabels[s]] as const)] as const;
-const validCity = (value: string | null) => cities.find(([id])=>id===value)?.[0] || "all";
+
 const faNum = (n: number) => n.toLocaleString("fa-IR");
 const layouts = [["editorial", "روزنامه مدرن"], ["magazine", "مجله شهری"], ["briefing", "نبض خبر"]] as const;
 const getLayout = () => {
@@ -67,7 +66,7 @@ function Photo({ image, hero = false }: { image: ImageAsset; hero?: boolean }) {
 function Meta({ a }: { a: Article }) {
   return (
     <div className="meta">
-      <span>{a.category} · {sectionLabels[a.section]}</span>
+      <span>{a.category} · {articlePlace(a)}</span>
       <time dateTime={a.publishedAt}>
         {dateLabels(localDay(new Date(a.publishedAt))).fa}
       </time>
@@ -226,7 +225,7 @@ function App() {
       detail?.type === "event"
         ? feed.flatMap((d) => d.events).find((e) => e.id === detail.id)
         : null;
-  const news = mergeNews(feed).filter((a) => matchesSection(a.section, city) && matchesTopic(a, tab));
+  const news = mergeNews(feed).filter((a) => matchesRegion(a, city) && matchesTopic(a, tab));
   const events = feed.flatMap(d=>d.events).filter((e,i,all)=>all.findIndex(x=>x.id===e.id)===i && (day || occurrenceStatus(e.occurrences)!=="finished"));
   return (
     <>
@@ -292,8 +291,8 @@ function App() {
               : "نسخهٔ روزانه"}
           </span>
         </nav>
-        <div className="city-filter" aria-label="فیلتر شهر">
-          <span>شهر و منطقه</span>
+        <div className="city-filter" aria-label="فیلتر منطقه">
+          <span>انتخاب منطقه</span>
           <div className="city-options">
             {cities.map(([key,label])=><button key={key} disabled={tab==="events"} aria-pressed={city===key} onClick={()=>changeFilter(tab,key)}>{label}</button>)}
           </div>
@@ -418,7 +417,7 @@ function App() {
               <div className="section-head">
                 <div>
                   <span className="eyebrow">
-                    {tab === "events" ? "رویدادهای ونکوور" : city === "all" || city === "canada" ? "مجله پارسی ونکوور" : sectionLabels[city]}
+                    {tab === "events" ? "رویدادهای ونکوور" : city === "all" ? "مجله پارسی ونکوور" : regionLabel(city)}
                   </span>
                   <h1>{tabs.find(([key]) => key === tab)?.[1] || "آخرین مطالب"}</h1>
                 </div>
@@ -445,7 +444,7 @@ function App() {
                   </div>
                 </section>
               )}
-              {(tab === "events" || (tab === "all" && events.length > 0 && ["all","canada","vancouver"].includes(city))) && (
+              {(tab === "events" || (tab === "all" && events.length > 0 && ["all","bc","vancouver"].includes(city))) && (
                 <section className="events">
                   <div className="section-title">
                     <h2>رویدادهای منتخب ونکوور</h2>

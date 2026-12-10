@@ -2,40 +2,34 @@ import type { WorkflowStep } from "cloudflare:workers";
 import type { Candidate } from "../shared/schema";
 import type { VerifiedEvent } from "./collect";
 import { hash, type Env } from "./db";
-export type EditorialTask =
+export type EditorialTask = { replyType?: string } & (
   | { kind: "source"; run: string; day: string; sourceId: string; timestamp: string }
   | { kind: "article"; run: string; day: string; candidate: Candidate }
-  | { kind: "event"; run: string; day: string; event: VerifiedEvent };
-export const CHILD_POLL_LIMIT = 18;
+  | { kind: "event"; run: string; day: string; event: VerifiedEvent }
+);
+export function taskErrorCode(error: unknown): string {
+  const message = error instanceof Error ? error.message : "";
+  if (/too many subrequests/i.test(message)) return "SUBREQUEST_LIMIT_EXCEEDED";
+  return /^[A-Z_0-9]+$/.test(message) ? message : "CHILD_TASK_FAILED";
+}
 export async function runTask<T>(env: Env, step: WorkflowStep, name: string, task: EditorialTask): Promise<T> {
   const id = "task-" + await hash(task.run + ":" + name);
-  // createBatch skips existing IDs, so replaying the start step is safe.
+  // One create request; no status polling. The child sends a uniquely typed
+  // completion event, buffered even if it arrives before waitForEvent.
   await step.do(name + " start", { retries: { limit: 0, delay: "1 second" } }, async () => {
-    await env.EDITORIAL.createBatch([{ id, params: task }]);
+    await env.EDITORIAL.createBatch([{ id, params: { ...task, replyType: id } }]);
     return true;
   });
-  for (let i = 0; i < CHILD_POLL_LIMIT; i++) {
-    const status = await step.do(name + " status " + i, { retries: { limit: 0, delay: "1 second" } }, async () => {
-      const instance = await env.EDITORIAL.get(id);
-      const current = await instance.status();
-      return { status: current.status, outputJson: JSON.stringify(current.output ?? null), errorCode: current.error?.message ?? "" };
-    });
-    if (status.status === "complete") {
-      const output: unknown = JSON.parse(status.outputJson);
-      if (!output || typeof output !== "object") throw Error("CHILD_OUTPUT_MISSING");
-      return output as T;
-    }
-    if (status.status === "errored" || status.status === "terminated") {
-      const code = status.errorCode;
-      throw Error(/^[A-Z_0-9]+$/.test(code) ? code : "CHILD_TASK_FAILED");
-    }
-    if (i + 1 < CHILD_POLL_LIMIT) await step.sleep(name + " pause " + i, "10 seconds");
+  let payload: string;
+  try {
+    const event = await step.waitForEvent<string>(name + " result", { type: id, timeout: "5 minutes" });
+    payload = event.payload;
+  } catch {
+    throw Error("CHILD_RESULT_TIMEOUT");
   }
-  await step.do(name + " timeout cleanup", { retries: { limit: 0, delay: "1 second" } }, async () => {
-    const instance = await env.EDITORIAL.get(id);
-    const status = await instance.status();
-    if (status.status !== "complete" && status.status !== "errored" && status.status !== "terminated") await instance.terminate();
-    return true;
-  });
-  throw Error("CHILD_TASK_TIMEOUT");
+  let output: any;
+  try { output = JSON.parse(payload); } catch { throw Error("CHILD_OUTPUT_INVALID"); }
+  if (output?.ok === false) throw Error(taskErrorCode(Error(output.code)));
+  if (output?.ok !== true || !output.value || typeof output.value !== "object") throw Error("CHILD_OUTPUT_MISSING");
+  return output.value as T;
 }

@@ -18,7 +18,7 @@ import {
 import type { Candidate, Article, EventItem } from "../shared/schema";
 import { reviewItem } from "./review-item";
 import { sections } from "../shared/sections";
-import { runTask, type EditorialTask } from "./tasks";
+import { runTask, taskErrorCode, type EditorialTask } from "./tasks";
 const RETRY = {
   retries: {
     limit: 2,
@@ -35,6 +35,26 @@ type SourceResult = { ok: boolean; news: Candidate[]; events: VerifiedEvent[] };
 export class EditorialTaskWorkflow extends WorkflowEntrypoint<Env, EditorialTask> {
   async run(event: WorkflowEvent<EditorialTask>, step: WorkflowStep) {
     const task = event.payload;
+    if (!task.replyType || task.replyType !== event.instanceId) throw Error("INVALID_TASK_REPLY");
+    let result: unknown;
+    try {
+      result = await this.process(task, step);
+    } catch (error) {
+      const code = taskErrorCode(error);
+      await this.reply(task, step, { ok: false, code });
+      throw Error(code);
+    }
+    await this.reply(task, step, { ok: true, value: result });
+    return { delivered: true };
+  }
+  private async reply(task: EditorialTask, step: WorkflowStep, result: unknown) {
+    await step.do("deliver result to parent", { retries: { limit: 1, delay: "2 seconds" }, timeout: "30 seconds" }, async () => {
+      const parent = await this.env.DAILY.get(task.run);
+      await parent.sendEvent({ type: task.replyType!, payload: JSON.stringify(result) });
+      return true;
+    });
+  }
+  private async process(task: EditorialTask, step: WorkflowStep) {
     if (this.env.UPDATES_PAUSED === "true") throw Error("UPDATES_PAUSED");
     if (task.kind === "source") {
       const source = sources.find(s => s.id === task.sourceId && s.enabled && s.rightsReviewed);
@@ -248,10 +268,7 @@ export class DailyEdition extends WorkflowEntrypoint<Env, { day: string }> {
       );
       return { published, day };
     } catch (error) {
-      const code =
-        error instanceof Error && /^[A-Z_0-9]+$/.test(error.message)
-          ? error.message
-          : "UPDATE_FAILED";
+      const code = taskErrorCode(error);
       await step.do("record failure", RETRY, () =>
         rpc(this.env, "fail_run", { p_run: run, p_code: code }),
       );

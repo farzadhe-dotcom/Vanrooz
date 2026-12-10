@@ -15,9 +15,9 @@ describe("publication resilience", () => {
     expect(isAllowedNewsImage("https://other.supabase.co/storage/v1/object/public/vanrooz-images/a.jpg")).toBe(false);
   });
   it("limits automatic retry slots to four local morning hours", () => {
-    expect(morningSlot(new Date("2026-12-10T16:00:00Z"))).toBe("08");
-    expect(morningSlot(new Date("2026-12-10T17:10:00Z"))).toBe("09");
-    expect(morningSlot(new Date("2026-12-10T20:00:00Z"))).toBe(null);
+    expect(morningSlot(new Date("2026-12-10T15:00:00Z"))).toBe("08");
+    expect(morningSlot(new Date("2026-12-10T16:10:00Z"))).toBe("09");
+    expect(morningSlot(new Date("2026-12-10T19:00:00Z"))).toBe(null);
     expect(morningSlot(new Date("2026-07-10T15:00:00Z"))).toBe("08");
   });
 });

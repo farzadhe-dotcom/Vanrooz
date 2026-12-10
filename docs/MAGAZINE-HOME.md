@@ -1,0 +1,2 @@
+# Magazine homepage
+Owner selected city magazine. Original Parsi logo is an unretouched crop from the supplied Instagram template (WebP, 188x98). Brand red sampled #FB0D22; darker text/action accent retained for contrast. Home now combines the latest 10 published editions, with a small archive selector instead of the large calendar. Article publication dates remain visible. Existing city tabs and editorial automation are unchanged. Public read-only /api/feed uses the existing publishable database key and a bounded query.

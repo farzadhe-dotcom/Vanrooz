@@ -756,3 +756,21 @@ body[data-layout="briefing"] .top-stories .story .meta{flex-wrap:wrap;gap:4px}
 body[data-layout="briefing"] .top-stories .story .news-illustration-art .illustration-p{font-size:22px}
 body[data-layout="briefing"] .top-stories .story .news-illustration-art strong{display:none}
 }
+
+/* Selected city magazine; the original logo is cropped from the supplied Instagram template. */
+:root{--brand-red:#fb0d22;--brand-gray:#565b65;--red:#c9001d}
+header{border-top:9px solid var(--brand-red)}
+.brand-logo{display:block;width:126px;height:auto;object-fit:contain;background:#fff}
+.brand-wordmark{border-inline-start:1px solid #dedee2;padding-inline-start:15px;font-size:26px}
+.brand small{font-size:12px}
+.archive-bar{display:flex;align-items:center;gap:12px;order:-1;margin:0 0 20px;font-size:13px;color:var(--muted)}
+.archive-bar label{font-weight:700}
+.archive-bar select{max-width:75%;min-width:0;font:inherit;border:1px solid var(--line);background:#fff;color:#25262a;padding:7px 12px;border-radius:4px}
+.archive-reset{font-size:12px;color:var(--red);text-decoration:underline}
+body[data-layout="magazine"] .lead{background:#404244}
+body[data-layout="magazine"] .top-stories .lead{border-top:5px solid var(--brand-red)}
+body[data-layout="magazine"] .section-head{border-color:var(--brand-red)}
+.news-illustration-art{background:linear-gradient(125deg,#404244 0%,#404244 68%,#fb0d22 68%)}
+.news-illustration-art .illustration-logo{width:clamp(75px,14vw,150px);height:auto;aspect-ratio:auto;object-fit:contain;border-radius:5px}
+.compact .news-illustration-art .illustration-logo{width:60px}
+@media(max-width:700px){.brand-logo{width:84px}.brand-wordmark{font-size:19px;padding-inline-start:8px}.brand small{font-size:10px}.brand{gap:7px}.archive-bar{flex-wrap:wrap;gap:7px}.archive-bar select{max-width:70%}.masthead .city{font-size:10px}}

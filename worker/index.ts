@@ -362,6 +362,11 @@ export default {
         }
         return json({ error: "NOT_FOUND" }, 404);
       }
+      if (url.pathname === "/api/feed" && request.method === "GET") {
+        if (!env.SUPABASE_URL) return json({ editions: [], dates: [], latest: null, status: "unconfigured" });
+        const rows = await db<{day:string;payload:unknown}[]>(env, `editions?day=lte.${localDay()}&select=day,payload&order=day.desc&limit=10`, {}, false);
+        return json({ editions: rows.map(r=>r.payload), dates: rows.map(r=>r.day), latest: rows[0]?.day || null, status: rows.length ? "published" : "missing" });
+      }
       if (
         url.pathname.startsWith("/api/editions/") &&
         request.method === "GET"
@@ -379,7 +384,7 @@ export default {
           db<any[]>(env, `editions?day=eq.${day}&select=payload`, {}, false),
           db<any[]>(
             env,
-            `editions?day=gte.${shiftDay(localDay(), -9)}&day=lte.${localDay()}&select=day&order=day.desc`,
+            `editions?day=lte.${localDay()}&select=day&order=day.desc&limit=10`,
             {},
             false,
           ),

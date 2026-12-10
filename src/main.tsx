@@ -5,7 +5,6 @@ import "./style.css";
 import {
   dateLabels,
   localDay,
-  shiftDay,
   occurrenceStatus,
   TZ,
   validDay,
@@ -19,7 +18,8 @@ import {
 } from "../shared/schema";
 import { sections, sectionLabels, matchesSection } from "../shared/sections";
 import { isFallbackImage } from "../shared/news-image";
-const tabs = [["all", "گزیدهٔ روز"], ...sections.map((s) => [s, sectionLabels[s]] as const), ["events", "رویدادها"]] as const;
+import { mergeNews } from "../shared/feed";
+const tabs = [["all", "آخرین مطالب"], ...sections.map((s) => [s, sectionLabels[s]] as const), ["events", "رویدادها"]] as const;
 const faNum = (n: number) => n.toLocaleString("fa-IR");
 const layouts = [["editorial", "روزنامه مدرن"], ["magazine", "مجله شهری"], ["briefing", "نبض خبر"]] as const;
 const getLayout = () => {
@@ -32,14 +32,14 @@ const pageQuery = (values: Record<string, string>) => {
   if (layout) q.set("layout", layout);
   return "?" + q.toString();
 };
-document.body.dataset.layout = getLayout();
+document.body.dataset.layout = getLayout() || "magazine";
 function Photo({ image, hero = false }: { image: ImageAsset; hero?: boolean }) {
   const [broken, setBroken] = useState(false);
   useEffect(() => setBroken(false), [image.url]);
   if (isFallbackImage(image) || broken) return (
     <figure className={hero ? "photo hero-photo news-illustration" : "photo news-illustration"}>
       <div className="news-illustration-art" role="img" aria-label="طرح گرافیکی پارسی ونکوور؛ تصویر واقعی خبر نیست">
-        <span aria-hidden="true" className="illustration-p">P</span><strong>پارسی ونکوور</strong><small dir="ltr">parsivancouver.com</small>
+        <img className="illustration-logo" src="/parsi-logo.webp" alt="" /><strong>پارسی ونکوور</strong><small dir="ltr">parsivancouver.com</small>
       </div>
       <figcaption>طرح گرافیکی؛ تصویر واقعی خبر نیست</figcaption>
     </figure>
@@ -143,13 +143,13 @@ function EventCard({ e, onOpen }: { e: EventItem; onOpen: () => void }) {
   );
 }
 function App() {
-  const [today, setToday] = useState(localDay()),
-    [day, setDay] = useState(() => {
+  const [day, setDay] = useState(() => {
       const q = new URLSearchParams(location.search).get("date");
-      return q && validDay(q) ? q : localDay();
+      return q && validDay(q) ? q : "";
     }),
     [tab, setTab] = useState("all"),
     [edition, setEdition] = useState<Edition | null>(null),
+    [feed, setFeed] = useState<Edition[]>([]),
     [dates, setDates] = useState<string[]>([]),
     [latest, setLatest] = useState<string | null>(null),
     [status, setStatus] = useState("loading"),
@@ -158,13 +158,10 @@ function App() {
       id: string;
     } | null>(null);
   useEffect(() => {
-    const id = setInterval(() => setToday(localDay()), 30000);
-    return () => clearInterval(id);
-  }, []);
-  useEffect(() => {
     const f = () => {
       const q = new URLSearchParams(location.search);
-      setDay(q.get("date") || localDay());
+      const requested = q.get("date");
+      setDay(requested && validDay(requested) ? requested : "");
       const a = q.get("article"),
         e = q.get("event");
       setDetail(
@@ -179,7 +176,8 @@ function App() {
     const c = new AbortController();
     setStatus("loading");
     setEdition(null);
-    fetch(`/api/editions/${day}`, { signal: c.signal })
+    setFeed([]);
+    fetch(day ? `/api/editions/${day}` : "/api/feed", { signal: c.signal })
       .then(async (r) => {
         if (!r.ok) throw Error();
         return r.json();
@@ -187,7 +185,9 @@ function App() {
       .then((d: any) => {
         setDates(d.dates);
         setLatest(d.latest);
-        setEdition(d.edition ? editionSchema.parse(d.edition) : null);
+        const editions = day ? (d.edition ? [editionSchema.parse(d.edition)] : []) : (d.editions || []).map((x: unknown) => editionSchema.parse(x));
+        setFeed(editions);
+        setEdition(editions[0] || null);
         setStatus(d.status);
       })
       .catch((e) => {
@@ -198,23 +198,22 @@ function App() {
   function choose(d: string) {
     setDay(d);
     setDetail(null);
-    history.pushState({}, "", pageQuery({ date: d }));
+    history.pushState({}, "", pageQuery(d ? { date: d } : {}));
   }
   function open(type: "article" | "event", id: string) {
     setDetail({ type, id });
-    history.pushState({}, "", pageQuery({ date: day, [type]: id }));
+    history.pushState({}, "", pageQuery({ date: id.slice(0, 10), [type]: id }));
     window.scrollTo(0, 0);
   }
   const a =
       detail?.type === "article"
-        ? edition?.articles.find((a) => a.id === detail.id)
+        ? feed.flatMap((d) => d.articles).find((a) => a.id === detail.id)
         : null,
     e =
       detail?.type === "event"
-        ? edition?.events.find((e) => e.id === detail.id)
+        ? feed.flatMap((d) => d.events).find((e) => e.id === detail.id)
         : null;
-  const news =
-    edition?.articles.filter((a) => matchesSection(a.section, tab)) || [];
+  const news = mergeNews(feed).filter((a) => matchesSection(a.section, tab));
   return (
     <>
       <a className="skip" href="#content">
@@ -223,57 +222,30 @@ function App() {
       <header>
         <div className="masthead">
           <a href={getLayout() ? pageQuery({}) : "/"} className="brand" aria-label="پارسی ونکوور، صفحهٔ اصلی">
-            <span className="brand-mark" aria-hidden="true">P</span>
+            <img className="brand-logo" src="/parsi-logo.webp" alt="Parsi" width="188" height="98" />
             <span className="brand-wordmark">پارسی ونکوور<small lang="en" dir="ltr">parsivancouver.com</small></span>
           </a>
-          <span className="tagline">کانادا، به زبان فارسی</span>
+          <span className="tagline">رسانه فارسی‌زبانان ونکوور</span>
           <span className="city">
-            کانادا<small>نسخهٔ روزانه به وقت ونکوور</small>
+            کانادا<small>اخبار و زندگی شهری</small>
           </span>
         </div>
       </header>
       {getLayout() && <aside className="layout-preview" aria-label="انتخاب پیش‌نمایش طراحی">
         <span>پیش‌نمایش طراحی سایت</span>
         {layouts.map(([id, label]) => <a key={id} href={"?layout=" + id + "&date=" + day} aria-current={getLayout() === id ? "page" : undefined}>{label}</a>)}
-        <a href={"?date=" + day}>نسخه فعلی</a>
+        <a href={day ? "?date=" + day : "/"}>نسخه اصلی</a>
       </aside>}
       <main>
-        <section aria-label="تقویم ده روز اخیر" className="calendar-section">
-          <div className="calendar-label">
-            <span>
-              انتخاب روز <small lang="en">Select a day</small>
-            </span>
-            <span>{dateLabels(day).fa}</span>
-          </div>
-          <div className="calendar">
-            {Array.from({ length: 10 }, (_, i) => shiftDay(today, -i)).map(
-              (d) => {
-                const l = dateLabels(d),
-                  exists = dates.includes(d);
-                return (
-                  <button
-                    key={d}
-                    className={`day ${d === day ? "selected" : ""}`}
-                    aria-pressed={d === day}
-                    onClick={() => choose(d)}
-                    aria-label={`${l.faDay} ${l.fa} / ${l.en}، ${exists ? "نسخه موجود" : "بدون نسخه"}`}
-                  >
-                    <span>{d === today ? "امروز / Today" : l.faDay}</span>
-                    {d === today && <span>{l.faDay}</span>}
-                    <strong>{l.faNumber}</strong>
-                    <span>{l.faMonth}</span>
-                    <small lang="en" dir="ltr">
-                      {l.en}
-                    </small>
-                    <span className="availability">
-                      {exists ? "نسخه موجود" : "—"}
-                    </span>
-                  </button>
-                );
-              },
-            )}
-          </div>
-        </section>
+        <div className="archive-bar">
+          <label htmlFor="archive-date">آرشیو اخبار</label>
+          <select id="archive-date" value={day} onChange={(e) => choose(e.target.value)}>
+            <option value="">آخرین مطالب</option>
+            {day && !dates.includes(day) && <option value={day}>{dateLabels(day).fa}</option>}
+            {dates.map((d) => <option key={d} value={d}>{dateLabels(d).fa} — {dateLabels(d).en}</option>)}
+          </select>
+          {day && <button className="archive-reset" onClick={() => choose("")}>بازگشت به آخرین مطالب</button>}
+        </div>
         <nav aria-label="بخش‌های خبری">
           <div role="tablist" aria-label="دسته‌بندی">
             {tabs.map(([key, label]) => (
@@ -286,7 +258,7 @@ function App() {
                 onClick={() => {
                   setTab(key);
                   setDetail(null);
-                  history.replaceState({}, "", pageQuery({ date: day }));
+                  history.replaceState({}, "", pageQuery(day ? { date: day } : {}));
                 }}
                 onKeyDown={(x) => {
                   if (x.key === "ArrowLeft" || x.key === "ArrowRight") {
@@ -304,7 +276,7 @@ function App() {
           </div>
           <span className="update">
             {edition
-              ? `انتشار ${new Intl.DateTimeFormat("fa-IR", { timeZone: TZ, hour: "2-digit", minute: "2-digit" }).format(new Date(edition.publishedAt))}`
+              ? `آخرین به‌روزرسانی ${dateLabels(localDay(new Date(edition.publishedAt))).fa}`
               : "نسخهٔ روزانه"}
           </span>
         </nav>
@@ -329,9 +301,9 @@ function App() {
             </div>
           ) : !edition ? (
             <div className="empty">
-              <span className="eyebrow">پارسی ونکوور / {dateLabels(day).fa}</span>
+              <span className="eyebrow">پارسی ونکوور / {day ? dateLabels(day).fa : "آخرین مطالب"}</span>
               <h1>
-                {day === today
+                {!day || day === localDay()
                   ? "نسخهٔ امروز هنوز منتشر نشده است"
                   : "برای این روز نسخه‌ای ثبت نشده است"}
               </h1>
@@ -340,7 +312,7 @@ function App() {
                   ? "خبرها در حال بررسی و آماده‌سازی هستند."
                   : status === "failed"
                     ? "به‌روزرسانی این روز کامل نشد. نسخه‌های منتشرشده همچنان در دسترس‌اند."
-                    : day === today
+                    : !day || day === localDay()
                       ? "پس از تکمیل بررسی منابع، خبرها و رویدادهای تأییدشده اینجا نمایش داده می‌شوند."
                       : "برای خواندن خبرها، یکی از روزهای دارای نسخه را انتخاب کنید."}
               </p>
@@ -430,11 +402,11 @@ function App() {
                   <span className="eyebrow">
                     {tab === "events" ? "رویدادهای ونکوور" : "اخبار سراسر کانادا"}
                   </span>
-                  <h1>{tabs.find(([key]) => key === tab)?.[1] || "گزیدهٔ روز"}</h1>
+                  <h1>{tabs.find(([key]) => key === tab)?.[1] || "آخرین مطالب"}</h1>
                 </div>
                 <span className="counts">{tab === "events" ? faNum(edition.events.length) + " رویداد" : faNum(news.length) + " خبر"}</span>
               </div>
-              {edition.note && <p className="notice">{edition.note}</p>}
+              {day && edition.note && <p className="notice">{edition.note}</p>}
               {tab !== "events" && !news.length && <div className="empty"><h2>در این بخش هنوز خبری منتشر نشده است</h2><p>خبرهای مرتبط پس از تأیید در اینجا نمایش داده می‌شوند.</p></div>}
               {tab !== "events" && news.length > 0 && (
                 <section className="top-stories" aria-label="خبرهای منتخب">
@@ -487,7 +459,7 @@ function App() {
                 <section>
                   <div className="section-title">
                     <h2>خبرهای بیشتر</h2>
-                    <span>{dateLabels(day).fa}</span>
+                    <span>{day ? dateLabels(day).fa : "به‌ترتیب زمان انتشار"}</span>
                   </div>
                   <div className="news-grid">
                     {news.slice(4).map((a) => (

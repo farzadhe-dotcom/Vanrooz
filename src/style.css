@@ -667,3 +667,7 @@ nav [role="tablist"] { flex: 1; min-width: 0; overflow-x: auto; gap: 18px; scrol
 nav [role="tablist"] button { flex: 0 0 auto; white-space: nowrap; }
 nav .update { flex-shrink: 0; margin-inline-start: 12px; }
 @media (max-width: 700px) { nav [role="tablist"] { gap: 16px; } nav .update { display: none; } }
+
+.news-illustration-art { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; min-height:160px; aspect-ratio:16/9; background:#173f36; color:#d5ed9a; padding:16px; box-sizing:border-box; }
+.news-illustration-art span { font-size:clamp(42px,7vw,80px); line-height:1; font-weight:800; }
+.news-illustration-art strong { font-size:24px; }.news-illustration-art small { letter-spacing:4px; font-size:10px; }

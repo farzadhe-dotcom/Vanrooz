@@ -60,6 +60,12 @@ export function due(now: Date) {
   }).format(now);
   return h === "08";
 }
+// Retry slots are bounded to four morning attempts in local time. The cron
+// checks every 10 minutes so deployment propagation cannot miss a whole slot.
+export function morningSlot(now: Date): string | null {
+  const h = new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "2-digit", hourCycle: "h23" }).format(now);
+  return ["08", "09", "10", "11"].includes(h) ? h : null;
+}
 export function occurrenceStatus(
   occ: { start: string; end: string }[],
   now = new Date(),

@@ -11,6 +11,7 @@ import { sections, sectionLimit, type Section } from "../shared/sections";
 import { generate } from "./ai";
 import { db, type Env } from "./db";
 import { ensureCategoryImage } from "./images";
+import { isAllowedNewsImage, withImageFallback, fallbackNewsImage } from "../shared/news-image";
 import type { VerifiedEvent } from "./collect";
 import { inNewsWindow } from "./collect";
 export const selectionSchema = z.object({
@@ -44,7 +45,11 @@ export async function imageFor(env: Env, key: string): Promise<ImageAsset> {
     env,
     `image_assets?id=eq.${encodeURIComponent(key)}&select=metadata`,
   );
-  if (!rows[0]) return ensureCategoryImage(env, key);
+  if (!rows[0]) {
+    // Do not spend external requests retrying an unavailable remote image.
+    if (key !== "vancouver") return fallbackNewsImage;
+    return ensureCategoryImage(env, key);
+  }
   return rows[0].metadata;
 }
 export async function selectNews(
@@ -148,7 +153,7 @@ export async function writeArticle(
         Date.now() - Date.parse(c.publishedAt) > 86400000
           ? "این خبر از ۲۴ تا ۷۲ ساعت گذشته، به‌دلیل اهمیت و کاربرد آن انتخاب شده است."
           : "",
-      image: await imageFor(env, c.imageKey),
+      image: await withImageFallback(() => imageFor(env, c.imageKey)),
     },
     evidence: { candidate: c, claims: r.claims, review: v },
   };
@@ -200,7 +205,7 @@ export async function writeEvent(
     occurrences: e.occurrences,
     bookingUrl: e.url,
     sourceName: e.sourceName,
-    image: await imageFor(env, e.imageKey),
+    image: await withImageFallback(() => imageFor(env, e.imageKey)),
   };
 }
 export function validateEdition(value: unknown, now: Date): Edition {
@@ -224,13 +229,7 @@ export function validateEdition(value: unknown, now: Date): Edition {
         throw Error("EVENT_DATE_INVALID");
     }
   for (const x of [...e.articles, ...e.events]) {
-    const u = new URL(x.image.url);
-    if (
-      u.protocol !== "https:" ||
-      !u.hostname.endsWith(".supabase.co") ||
-      !u.pathname.startsWith("/storage/v1/object/public/vanrooz-images/")
-    )
-      throw Error("IMAGE_NOT_STORED");
+    if (!isAllowedNewsImage(x.image.url)) throw Error("IMAGE_NOT_STORED");
   }
   return e;
 }

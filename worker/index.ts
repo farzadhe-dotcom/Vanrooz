@@ -362,6 +362,10 @@ export default {
         }
         return json({ error: "NOT_FOUND" }, 404);
       }
+      if (url.pathname === "/api/city-events" && request.method === "GET") {
+        const rows = await db<{payload:unknown}[]>(env, `city_event_catalog?status=eq.verified&last_day=gte.${localDay()}&select=payload&order=last_day.asc&limit=200`, {}, false);
+        return json({events:rows.map(r=>r.payload)});
+      }
       if (url.pathname === "/api/feed" && request.method === "GET") {
         if (!env.SUPABASE_URL) return json({ editions: [], dates: [], latest: null, status: "unconfigured" });
         const rows = await db<{day:string;payload:unknown}[]>(env, `editions?day=lte.${localDay()}&select=day,payload&order=day.desc&limit=10`, {}, false);

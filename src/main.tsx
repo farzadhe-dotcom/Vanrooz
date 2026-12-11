@@ -435,7 +435,6 @@ function App() {
                 </div>
                 <span className="counts">{tab === "events" ? faNum(events.length) + " رویداد" : faNum(news.length) + " خبر"}</span>
               </div>
-              {day && edition.note && <p className="notice">{edition.note}</p>}
               {tab !== "events" && !news.length && <div className="empty"><h2>در این بخش هنوز خبری منتشر نشده است</h2><p>خبرهای مرتبط پس از تأیید در اینجا نمایش داده می‌شوند.</p></div>}
               {tab === "all" && ["all","bc","vancouver"].includes(city) && <button className="events-home-link" onClick={()=>{changeFilter("events");window.scrollTo(0,0)}}><span><strong>امشب کجا بریم؟</strong><small>ایونت‌های ایرانی، کنسرت‌ها و تفریحات مترو ونکوور</small></span><span aria-hidden="true">←</span></button>}
               {tab !== "events" && news.length > 0 && (

@@ -1,0 +1,2 @@
+import {describe,it,expect} from "vitest";import {publicContactEmail} from "../shared/contact";
+describe("public contact email",()=>{it("exposes only a valid configured address on the media domain",()=>{expect(publicContactEmail(" Contact@parsivancouver.com ")).toBe("contact@parsivancouver.com");expect(publicContactEmail(undefined)).toBeNull();expect(publicContactEmail("private@gmail.com")).toBeNull();expect(publicContactEmail("a@parsivancouver.com?bcc=bad")).toBeNull();});});

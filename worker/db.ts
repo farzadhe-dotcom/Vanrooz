@@ -2,6 +2,7 @@ import type { EditorialTask } from "./tasks";
 export interface Env {
   ASSETS: Fetcher;
   AI?: Ai;
+  CONTACT_EMAIL?: string;
   DAILY: Workflow<{ day: string }>;
   EDITORIAL: Workflow<EditorialTask>;
   SUPABASE_URL: string;

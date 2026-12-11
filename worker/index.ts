@@ -1,3 +1,4 @@
+import { publicContactEmail } from "../shared/contact";
 import { refreshStoryImages, attachStoryImages } from "./story-images";
 import {
   WorkflowEntrypoint,
@@ -328,6 +329,7 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     try {
+      if (url.pathname === "/api/contact" && request.method === "GET") return json({email:publicContactEmail(env.CONTACT_EMAIL)});
       if (url.pathname === "/api/health")
         return json({
           service: "vanrooz",

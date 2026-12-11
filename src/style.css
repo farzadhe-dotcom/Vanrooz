@@ -830,5 +830,11 @@ html[lang="fa"]{direction:rtl}body{overflow-wrap:break-word}button,select,input,
 }
 @media(max-width:340px){.masthead .brand{gap:7px}.masthead .brand-logo{width:66px}.masthead .brand-wordmark{padding-left:8px}.masthead .brand-persian{font-size:21px}.masthead .brand-wordmark small{font-size:13px}}
 
-/* Direct Instagram link in both server and React footers. */
-.footer-instagram{display:inline-flex;align-items:center;gap:10px;max-width:100%;padding:8px 12px;margin:0 0 16px;border:1px solid #d8d8dd;border-radius:8px;background:#fff;color:#404244;text-decoration:none;line-height:1.6}.footer-instagram img{display:block;flex:none;width:32px;height:32px}.footer-instagram span{min-width:0}.footer-instagram strong{display:block;font-size:13px;font-weight:750}.footer-instagram small{display:block;font:12px Arial,sans-serif;color:#565b65;text-align:right;overflow-wrap:anywhere}.footer-instagram:hover,.footer-instagram:focus-visible{border-color:#d62976;outline:2px solid #d62976;outline-offset:2px}
+/* Minimal monochrome Instagram link, using the existing footer background. */
+.footer-instagram{display:inline-flex;align-items:center;gap:9px;max-width:100%;min-height:44px;padding:4px 0;margin:0 0 14px;border:0;background:transparent;color:#404244;text-decoration:none;line-height:1.6}
+.footer-instagram img{display:block;flex:none;width:26px;height:26px}
+.footer-instagram span{min-width:0}
+.footer-instagram strong{display:block;font-size:13px;font-weight:650}
+.footer-instagram small{display:block;font:12px Arial,sans-serif;color:#565b65;text-align:right;overflow-wrap:anywhere}
+.footer-instagram:hover{text-decoration:underline;text-underline-offset:4px}
+.footer-instagram:focus-visible{outline:2px solid var(--red,#c50019);outline-offset:4px}

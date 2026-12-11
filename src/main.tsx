@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import "@fontsource-variable/vazirmatn";
 import "./style.css";
 import CityEvents from "./CityEvents";
+import { InfoPage, InfoLinks, infoPagePath } from "./InfoPage";
 import {
   dateLabels,
   localDay,
@@ -145,6 +146,29 @@ function EventCard({ e, onOpen }: { e: EventItem; onOpen: () => void }) {
     </article>
   );
 }
+function SiteHeader() { return (      <header>
+        <div className="masthead">
+          <a href={getLayout() ? pageQuery({}) : "/"} className="brand" aria-label="پارسی ونکوور، صفحهٔ اصلی">
+            <img className="brand-logo" src="/parsi-logo.webp" alt="Parsi" width="188" height="98" />
+            <span className="brand-wordmark">پارسی ونکوور<small lang="en" dir="ltr">parsivancouver.com</small></span>
+          </a>
+          <span className="tagline">رسانه فارسی‌زبانان ونکوور</span>
+          <span className="city">
+            کانادا<small>اخبار و زندگی شهری</small>
+          </span>
+        </div>
+        <InfoLinks className="header-info-links" />
+      </header>); }
+function SiteFooter() { return (      <footer className="site-footer">
+        <div className="brand footer-brand"><span className="brand-wordmark">پارسی ونکوور<small dir="ltr">parsivancouver.com</small></span></div>
+        <InfoLinks className="footer-info-links" />
+        <p>گزارش‌های فارسی بر پایهٔ منابع خبری، با کمک هوش مصنوعی.</p>
+        <p>
+          «عکس مرتبط» تصویر مستند خبر یا رویداد نیست. تاریخ و ساعت رویدادها به
+          وقت ونکوور است.
+        </p>
+      </footer>); }
+function SiteInfo() { return <><a className="skip" href="#content">رفتن به محتوا</a><SiteHeader/><main><InfoPage page={infoPagePath()!}/></main><SiteFooter/></>; }
 function App() {
   const [day, setDay] = useState(() => {
       const q = new URLSearchParams(location.search).get("date");
@@ -234,18 +258,7 @@ function App() {
       <a className="skip" href="#content">
         رفتن به خبرها
       </a>
-      <header>
-        <div className="masthead">
-          <a href={getLayout() ? pageQuery({}) : "/"} className="brand" aria-label="پارسی ونکوور، صفحهٔ اصلی">
-            <img className="brand-logo" src="/parsi-logo.webp" alt="Parsi" width="188" height="98" />
-            <span className="brand-wordmark">پارسی ونکوور<small lang="en" dir="ltr">parsivancouver.com</small></span>
-          </a>
-          <span className="tagline">رسانه فارسی‌زبانان ونکوور</span>
-          <span className="city">
-            کانادا<small>اخبار و زندگی شهری</small>
-          </span>
-        </div>
-      </header>
+      <SiteHeader />
       {getLayout() && <aside className="layout-preview" aria-label="انتخاب پیش‌نمایش طراحی">
         <span>پیش‌نمایش طراحی سایت</span>
         {layouts.map(([id, label]) => <a key={id} href={"?layout=" + id + "&date=" + day} aria-current={getLayout() === id ? "page" : undefined}>{label}</a>)}
@@ -496,19 +509,12 @@ function App() {
           )}
         </div>
       </main>
-      <footer className="site-footer">
-        <div className="brand footer-brand"><span className="brand-wordmark">پارسی ونکوور<small dir="ltr">parsivancouver.com</small></span></div>
-        <p>گزارش‌های فارسی بر پایهٔ منابع خبری، با کمک هوش مصنوعی.</p>
-        <p>
-          «عکس مرتبط» تصویر مستند خبر یا رویداد نیست. تاریخ و ساعت رویدادها به
-          وقت ونکوور است.
-        </p>
-      </footer>
+      <SiteFooter />
     </>
   );
 }
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <App />
+    {infoPagePath() ? <SiteInfo /> : <App />}
   </React.StrictMode>,
 );

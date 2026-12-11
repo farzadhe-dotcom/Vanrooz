@@ -36,7 +36,7 @@ const pageQuery = (values: Record<string, string>) => {
   return "?" + q.toString();
 };
 document.body.dataset.layout = getLayout() || "magazine";
-function Photo({ image, hero = false }: { image: ImageAsset; hero?: boolean }) {
+function Photo({ image, hero = false, showCredits = false }: { image: ImageAsset; hero?: boolean; showCredits?: boolean }) {
   const [broken, setBroken] = useState(false);
   useEffect(() => setBroken(false), [image.url]);
   if (isFallbackImage(image) || broken) return (
@@ -44,14 +44,14 @@ function Photo({ image, hero = false }: { image: ImageAsset; hero?: boolean }) {
       <div className="news-illustration-art" role="img" aria-label="طرح گرافیکی پارسی ونکوور؛ تصویر واقعی خبر نیست">
         <img className="illustration-logo" src="/parsi-logo.webp" alt="" /><strong>پارسی ونکوور</strong><small dir="ltr">parsivancouver.com</small>
       </div>
-      <figcaption>طرح گرافیکی؛ تصویر واقعی خبر نیست</figcaption>
+      {showCredits && <figcaption>طرح گرافیکی؛ تصویر واقعی خبر نیست</figcaption>}
     </figure>
   );
   return (
     <figure className={hero ? "photo hero-photo" : "photo"}>
       <img src={image.url} alt={image.alt} loading={hero ? "eager" : "lazy"} onError={() => setBroken(true)} />
-      {isAIImage(image) ? <span className="related ai-image-label">تصویرسازی هوش مصنوعی</span> : image.related && <span className="related">عکس مرتبط</span>}
-      {isAIImage(image) ? <figcaption>تصویرسازی هوش مصنوعی؛ عکس واقعی خبر نیست.</figcaption> : <figcaption>
+      {showCredits && (isAIImage(image) ? <figcaption>تصویرسازی هوش مصنوعی؛ عکس واقعی خبر نیست.</figcaption> : <figcaption>
+        {image.related && <>عکس مرتبط؛ تصویر مستند خبر نیست · </>}
         عکس: {image.creator} ·{" "}
         <a href={image.sourceUrl} target="_blank" rel="noopener noreferrer">
           منبع عکس
@@ -61,7 +61,7 @@ function Photo({ image, hero = false }: { image: ImageAsset; hero?: boolean }) {
           {image.licence}
         </a>
         {image.changes && ` · ${image.changes}`}
-      </figcaption>}
+      </figcaption>)}
     </figure>
   );
 }
@@ -351,7 +351,7 @@ function App() {
                 <Meta a={a} />
                 <h1>{a.headline}</h1>
                 <p className="intro">{a.intro}</p>
-                <Photo image={a.image} hero />
+                <Photo image={a.image} hero showCredits />
                 <div className="article-body">
                   {a.paragraphs.map((p, i) => (
                     <p key={i}>{p}</p>
@@ -373,7 +373,7 @@ function App() {
                   بازگشت به رویدادها ←
                 </button>
                 <h1>{e.title}</h1>
-                <Photo image={e.image} />
+                <Photo image={e.image} showCredits />
                 <p className="intro">{e.description}</p>
                 <p>
                   {e.venue} · {e.address}

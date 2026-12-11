@@ -7,7 +7,7 @@ import type {
   Edition,
 } from "../shared/schema";
 import { editionSchema } from "../shared/schema";
-import { sections, sectionLimit, type Section } from "../shared/sections";
+import { editionLimit, metroLimit, otherLimit, sectionLimit, withinDailyQuotas, type Section } from "../shared/sections";
 import { generate } from "./ai";
 import { db, type Env } from "./db";
 import { ensureCategoryImage } from "./images";
@@ -25,7 +25,7 @@ export const selectionSchema = z.object({
         significantChange: z.boolean(),
       }),
     )
-    .max(13),
+    .max(editionLimit),
 });
 const reportSchema = z.object({
   headline: z.string(),
@@ -65,19 +65,20 @@ export async function selectNews(
     day,
     "selection",
     selectionSchema,
-    `Select at most 13 important Canadian stories across the country. Aim for 5-7 national or other-regional stories and at least one genuinely important story per available city (Vancouver, Toronto, Calgary, Ottawa, Montreal, Edmonton); maximum 10 general Canada and 3 per city. Cover politics, economy, immigration, crime and public safety, housing, jobs, health, science, technology, sports, culture and society, based only on supplied material. Exclude routine weather forecasts and promotions; major severe-weather hazards are eligible. A city label must represent real local relevance, not just a minister or office location. Never fill a quota with weak news. Prefer last 24h, expand to 72h only for practical relevance. Maximize public impact, timeliness, practical value and topic diversity. Exclude promotions and weak local relevance. Deduplicate underlying events across sources. Return lowercase ASCII eventKey for underlying event. Do not repeat any prior event unless supplied material proves a significant new development. Match prior eventKeys when reporting the same event. All IDs must be exact candidate IDs; score 0-100.`,
+    `Select up to 40 distinct important Canadian stories. Reserve up to 20 for genuinely Metro Vancouver local news (Vancouver, Burnaby, Richmond, Surrey, North/West Vancouver, Coquitlam, Langley and surrounding municipalities), and up to 20 for all other Canadian regions combined. Within the latter aim for a balanced mix: GTA up to 8, general/national/provincial Canada up to 8, Calgary, Edmonton, Ottawa, Montreal up to 5 each. Prefer at least one substantive story per available city. Neither half can borrow the other's quota. Do not invent stories or pad with trivial police notices or duplicate updates; balance public safety with housing, economy, migration, transit, health, and culture. Cover politics, economy, immigration, crime and public safety, housing, jobs, health, science, technology, sports, culture and society, based only on supplied material. Exclude routine weather forecasts and promotions; major severe-weather hazards are eligible. A city label must represent real local relevance, not just a minister or office location. Never fill a quota with weak news. Prefer last 24h, expand to 72h only for practical relevance. Maximize public impact, timeliness, practical value and topic diversity. Exclude promotions and weak local relevance. Deduplicate underlying events across sources. Return lowercase ASCII eventKey for underlying event. Do not repeat any prior event unless supplied material proves a significant new development. Match prior eventKeys when reporting the same event. All IDs must be exact candidate IDs; score 0-100.`,
     {
       editionDay: day,
       candidates: candidates.map(({ id, section, title, text, publishedAt }) => ({
-        id, section, title: title.slice(0, 220), text: text.slice(0, 420), publishedAt,
+        id, section, title: title.slice(0, 220), text: text.slice(0, 280), publishedAt,
       })),
-      previous: Array.isArray(previous) ? previous.slice(0, 80).map(({ id, event_key, facts }) => ({ id, event_key, facts: String(facts).slice(0, 160) })) : [],
+      previous: Array.isArray(previous) ? previous.slice(0, 120).map(({ id, event_key, facts }) => ({ id, event_key, facts: String(facts).slice(0, 160) })) : [],
     },
-    3500,
+    10000,
   );
   const ids = new Set<string>(),
     keys = new Set<string>();
   const counts = new Map<Section, number>();
+  let metro=0,other=0;
   return result.selected
     .sort((a, b) => b.score - a.score)
     .filter((s) => {
@@ -91,6 +92,8 @@ export async function selectNews(
       )
         return false;
       if ((counts.get(c.section) || 0) >= sectionLimit(c.section)) return false;
+      if(c.section==="vancouver" ? metro>=metroLimit : other>=otherLimit) return false;
+      if(c.section==="vancouver")metro++;else other++;
       ids.add(s.id);
       keys.add(s.eventKey);
       counts.set(c.section, (counts.get(c.section) || 0) + 1);
@@ -212,7 +215,7 @@ export function validateEdition(value: unknown, now: Date): Edition {
   const e = editionSchema.parse(value);
   const ids = [...e.articles, ...e.events].map((x) => x.id);
   if (new Set(ids).size !== ids.length) throw Error("DUPLICATE_ID");
-  if (sections.some((section) => e.articles.filter((a) => a.section === section).length > sectionLimit(section)))
+  if (!withinDailyQuotas(e.articles))
     throw Error("QUOTA_EXCEEDED");
   for (const a of e.articles) {
     if (!inNewsWindow(a.publishedAt, now)) throw Error("NEWS_DATE_INVALID");

@@ -19,7 +19,7 @@ import {
 } from "./editor";
 import type { Candidate, Article, EventItem } from "../shared/schema";
 import { reviewItem } from "./review-item";
-import { sections } from "../shared/sections";
+import { sections, editionLimit } from "../shared/sections";
 import { runTask, taskErrorCode, type EditorialTask } from "./tasks";
 const RETRY = {
   retries: {
@@ -136,7 +136,7 @@ export class DailyEdition extends WorkflowEntrypoint<Env, { day: string }> {
       ).sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
       // Bound ranking input and reserve room for cities before general news.
       const fresh = sections.flatMap((section) =>
-        eligible.filter((c) => c.section === section).slice(0, section === "canada" ? 20 : 5)
+        eligible.filter((c) => c.section === section).slice(0, section === "vancouver" ? 36 : section === "canada" ? 20 : 8)
       );
       if (!fresh.length) throw Error("NO_NEW_NEWS");
       const selected = await step.do("rank and deduplicate", AI_ONCE, () =>
@@ -229,7 +229,7 @@ export class DailyEdition extends WorkflowEntrypoint<Env, { day: string }> {
         evidence.push({ event: e });
       }
       const note = [
-        news.length < 13
+        news.length < editionLimit
           ? "فقط گزارش‌های مرتبط و تأییدشده منتشر شده‌اند؛ تعداد خبرها ممکن است در هر بخش متفاوت باشد."
           : "",
         publishedEvents.length < 3

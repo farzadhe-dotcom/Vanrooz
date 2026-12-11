@@ -147,7 +147,7 @@ function SiteHeader() { return (      <header>
         <div className="masthead">
           <a href={getLayout() ? pageQuery({}) : "/"} className="brand" aria-label="پارسی ونکوور، صفحهٔ اصلی">
             <img className="brand-logo" src="/parsi-logo.webp" alt="Parsi" width="188" height="98" />
-            <span className="brand-wordmark">پارسی ونکوور<small lang="en" dir="ltr">parsivancouver.com</small></span>
+            <span className="brand-wordmark"><span className="brand-persian" dir="rtl">پارسی <span className="brand-accent">ونکوور</span></span><small lang="en" dir="ltr"><span className="brand-accent">P</span>arsivancouver.com</small></span>
           </a>
           <span className="tagline">رسانه فارسی‌زبانان ونکوور</span>
           <span className="city">

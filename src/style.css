@@ -832,7 +832,7 @@ html[lang="fa"]{direction:rtl}body{overflow-wrap:break-word}button,select,input,
 
 /* Minimal monochrome Instagram link, using the existing footer background. */
 .footer-instagram{display:inline-flex;align-items:center;gap:9px;max-width:100%;min-height:44px;padding:4px 0;margin:0 0 14px;border:0;background:transparent;color:#404244;text-decoration:none;line-height:1.6}
-.footer-instagram img{display:block;flex:none;width:26px;height:26px}
+.footer-instagram .footer-instagram-icon{display:block;flex:none;width:26px;height:26px}
 .footer-instagram span{min-width:0}
 .footer-instagram strong{display:block;font-size:13px;font-weight:650}
 .footer-instagram small{display:block;font:12px Arial,sans-serif;color:#565b65;text-align:right;overflow-wrap:anywhere}

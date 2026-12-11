@@ -39,11 +39,10 @@ export async function generate<T>(
     new TextEncoder().encode(system + input + JSON.stringify(jsonSchema))
       .length + 2000;
   if (inputBound > 100000) throw Error("INPUT_TOO_LARGE");
-  const reserve =
-    (inputBound * +env.INPUT_USD_PER_MILLION +
-      maxOutput * +env.OUTPUT_USD_PER_MILLION) /
-    1e6;
+  let outputLimit = maxOutput;
   for (let attempt = 0; attempt < 2; attempt++) {
+    const reserve = (inputBound * +env.INPUT_USD_PER_MILLION +
+      outputLimit * +env.OUTPUT_USD_PER_MILLION) / 1e6;
     const usageId = crypto.randomUUID();
     const allowed = await rpc<boolean>(env, "reserve_usage", {
       p_id: usageId,
@@ -68,7 +67,7 @@ export async function generate<T>(
         body: JSON.stringify({
           model: env.OPENAI_MODEL,
           store: false,
-          max_output_tokens: maxOutput,
+          max_output_tokens: outputLimit,
           instructions: system,
           input: [
             { role: "user", content: [{ type: "input_text", text: input }] },
@@ -114,7 +113,16 @@ export async function generate<T>(
           state: "complete",
         }),
       });
-    if (body.status !== "completed") throw Error("OPENAI_INCOMPLETE");
+    if (body.status !== "completed") {
+      if (body.incomplete_details?.reason === "content_filter") throw Error("OPENAI_CONTENT_FILTER");
+      if (attempt === 0 && body.status === "incomplete" &&
+          (!body.incomplete_details?.reason || body.incomplete_details.reason === "max_output_tokens")) {
+        outputLimit = Math.max(outputLimit, Math.min(12000, Math.ceil(outputLimit * 1.5)));
+        continue; // Reserve the larger retry separately; never use partial output.
+      }
+      throw Error("OPENAI_INCOMPLETE");
+    }
+    if ((body.output || []).some((x:any)=>x.type==="message" && (x.content||[]).some((c:any)=>c.type==="refusal"))) throw Error("OPENAI_REFUSAL");
     const text = (body.output || [])
       .filter((x: any) => x.type === "message")
       .flatMap((x: any) => x.content || [])

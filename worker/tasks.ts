@@ -22,7 +22,7 @@ export async function runTask<T>(env: Env, step: WorkflowStep, name: string, tas
   });
   let payload: string;
   try {
-    const event = await step.waitForEvent<string>(name + " result", { type: id, timeout: "5 minutes" });
+    const event = await step.waitForEvent<string>(name + " result", { type: id, timeout: task.kind==="article"?"9 minutes":"5 minutes" });
     payload = event.payload;
   } catch {
     throw Error("CHILD_RESULT_TIMEOUT");

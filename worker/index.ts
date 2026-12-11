@@ -20,6 +20,7 @@ import {
 } from "./editor";
 import {editionSchema,type Candidate,type Article,type EventItem} from "../shared/schema";
 import { reviewItem } from "./review-item";
+import { distinctCandidates, rejectedUnchanged, isItemFailure, type RejectedCandidate } from "./refresh-policy";
 import { sections, editionLimit, withinDailyQuotas } from "../shared/sections";
 import { runTask, taskErrorCode, type EditorialTask } from "./tasks";
 const RETRY = {
@@ -75,7 +76,7 @@ export class EditorialTaskWorkflow extends WorkflowEntrypoint<Env, EditorialTask
         }
       });
     }
-    if (task.kind === "article") return step.do("write and verify article", AI_ONCE, () =>
+    if (task.kind === "article") return step.do("write and verify article", {...AI_ONCE,timeout:"8 minutes"}, () =>
       reviewItem(() => writeArticle(this.env, task.run, task.day, task.candidate)));
     if (task.kind === "event") return step.do("write and verify event", AI_ONCE, () =>
       reviewItem(() => writeEvent(this.env, task.run, task.day, task.event)));
@@ -131,60 +132,69 @@ export class DailyEdition extends WorkflowEntrypoint<Env, { day: string }> {
       const previous = await step.do("load prior coverage", RETRY, () =>
         db<any[]>(
           this.env,
-          `processed?published_day=gte.${shiftDay(day, -7)}&select=id,hash,event_key,published_day,facts`,
+          `processed?published_day=gte.${shiftDay(day, -7)}&select=id,hash,event_key,published_day,facts&order=published_day.desc,id.asc`,
         ),
       );
-      const uniqueCandidates = [...new Map(candidates.map((c) => [c.id, c])).values()];
+      const earlierRejects=await step.do("load unchanged editorial rejections",RETRY,async()=>{const rows=await db<{metrics?:{rejected?:RejectedCandidate[]}}[]>(this.env,`runs?day=eq.${day}&select=metrics&order=started_at.desc&limit=12`);return rows.flatMap(r=>Array.isArray(r.metrics?.rejected)?r.metrics.rejected:[]);});
+      const uniqueCandidates = distinctCandidates(candidates);
       const eligible = uniqueCandidates.filter(
-        (c) => !previous.some((p) => p.id === c.id && p.hash === c.hash) && !already.some(a=>a.id===`${day}-${c.id.slice(0,18)}`||a.sourceUrl===c.url) && withinDailyQuotas([...already,c]),
+        (c) => !rejectedUnchanged(c,earlierRejects) && !previous.some((p) => p.id === c.id && p.hash === c.hash) && !already.some(a=>a.id===`${day}-${c.id.slice(0,18)}`||a.sourceUrl===c.url) && withinDailyQuotas([...already,c]),
       ).sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
       // Bound ranking input and reserve room for cities before general news.
       const fresh = sections.flatMap((section) =>
         eligible.filter((c) => c.section === section).slice(0, section === "vancouver" ? 36 : section === "canada" ? 20 : 8)
       );
       if (!fresh.length) return {published:false,checked:await finish({sources:health,collected:candidates.length,selected:0,reason:"no_eligible_news_or_quota_full"})};
-      const selected = await step.do("rank and deduplicate", AI_ONCE, () =>
-        selectNews(this.env, run, day, fresh, previous, already),
-      );
-      const news: Article[] = [],
-        evidence: unknown[] = [],
-        processed: any[] = [],
-        rejected: { id: string; code: string }[] = [];
-      for (const selection of selected) {
-        if (
-          previous.some((p) => p.event_key === selection.eventKey) &&
-          !selection.significantChange
-        )
-          continue;
-        const c = fresh.find((c) => c.id === selection.id)!;
-        if(!withinDailyQuotas([...already,...news,c]))continue;
-        const result = await runTask<
-          { ok: true; value: Awaited<ReturnType<typeof writeArticle>> } | { ok: false; code: string }
-        >(this.env, step, `write and verify ${c.id.slice(0, 20)}`, {
-          kind: "article", run, day, candidate: c,
-        });
-        if (!result.ok) {
-          rejected.push({ id: c.id, code: result.code });
-          continue;
+      await step.do("record collection metrics", RETRY, () => db(this.env,`runs?id=eq.${encodeURIComponent(run)}`,{method:"PATCH",body:JSON.stringify({metrics:{sources:health,collected:candidates.length,unique:uniqueCandidates.length,eligible:eligible.length,selected:0}})}));
+      const news: Article[] = [], evidence: unknown[] = [], processed: any[] = [];
+      const rejected: RejectedCandidate[] = [];
+      const tried=new Set<string>();
+      let stopCode:string|undefined;
+      // One bounded replacement round; item-level failures never publish unverified copy.
+      for(let round=0;round<2 && !stopCode && tried.size<24;round++){
+        const pool=fresh.filter(c=>!tried.has(c.id)&&withinDailyQuotas([...already,...news,c]));
+        if(!pool.length)break;
+        let selected: Awaited<ReturnType<typeof selectNews>>;
+        try {
+          selected=await step.do(`rank news round ${round+1}`,AI_ONCE,()=>selectNews(this.env,run,day,pool,[...processed,...previous],[...already,...news],true));
+        } catch(error) {
+          stopCode=taskErrorCode(error);
+          break;
         }
-        const report = result.value;
-        news.push({...report.article,sitePublishedAt:new Date().toISOString()});
-        evidence.push(report.evidence);
-        processed.push({
-          id: c.id,
-          hash: c.hash,
-          event_key: selection.eventKey,
-          facts: c.title + "\n" + c.text.slice(0, 5000),
-        });
+        if(!selected.length)break;
+        for(const selection of selected){
+          if(tried.size>=24)break;
+          const c=pool.find(c=>c.id===selection.id)!;
+          if(tried.has(c.id)||!withinDailyQuotas([...already,...news,c]))continue;
+          if(processed.some(p=>p.event_key===selection.eventKey)||
+            (previous.some(p=>p.event_key===selection.eventKey)&&!selection.significantChange)){tried.add(c.id);continue;}
+          tried.add(c.id);
+          try {
+            const result=await runTask<{ok:true;value:Awaited<ReturnType<typeof writeArticle>>}|{ok:false;code:string}>(this.env,step,`write and verify ${c.id.slice(0,20)}`,{kind:"article",run,day,candidate:c});
+            if(!result.ok){rejected.push({id:c.id,hash:c.hash,code:result.code});continue;}
+            const report=result.value;
+            const article={...report.article,sitePublishedAt:new Date().toISOString()};
+            try{validateEdition({date:day,publishedAt:new Date().toISOString(),note:"",articles:[article],events:[]},event.timestamp);}
+            catch{rejected.push({id:c.id,hash:c.hash,code:"ARTICLE_VALIDATION_FAILED"});continue;}
+            news.push(article);
+            evidence.push(report.evidence);
+            processed.push({id:c.id,hash:c.hash,event_key:selection.eventKey,facts:c.title+"\\n"+c.text.slice(0,5000)});
+          } catch(error){
+            const code=taskErrorCode(error);
+            rejected.push({id:c.id,hash:c.hash,code});
+            if(isItemFailure(code))continue;
+            // Preserve already approved stories if the service or budget stops.
+            stopCode=code;break;
+          }
+        }
       }
-      if (!news.length) {
-        await step.do("record editorial rejection metrics", AI_ONCE, () =>
-          db(this.env, `runs?id=eq.${encodeURIComponent(run)}`, {
-            method: "PATCH",
-            body: JSON.stringify({ metrics: { sources: health, collected: candidates.length, selected: 0, attempted: selected.length, rejected, events: 0 } }),
-          }),
-        );
-        return {published:false,checked:await finish({sources:health,collected:candidates.length,selected:0,rejected,reason:"no_approved_news"})};
+      const metrics={sources:health,collected:candidates.length,unique:uniqueCandidates.length,eligible:eligible.length,attempted:tried.size,selected:news.length,rejected,stopCode:stopCode||null};
+      if(!news.length){
+        if(stopCode){
+          await step.do("record stopped editorial metrics",RETRY,()=>db(this.env,`runs?id=eq.${encodeURIComponent(run)}`,{method:"PATCH",body:JSON.stringify({metrics})}));
+          throw Error(stopCode);
+        }
+        return {published:false,checked:await finish({...metrics,reason:"no_approved_news"})};
       }
       const publishedEvents: EventItem[] = [];
       // Explicit, verified occurrences; duplicate event URLs are collapsed.
@@ -199,7 +209,8 @@ export class DailyEdition extends WorkflowEntrypoint<Env, { day: string }> {
           );
         } else grouped.set(e.url, { ...e, occurrences: [...e.occurrences] });
       }
-      const options = [...grouped.values()].filter(e=>!existing?.events.some(old=>old.bookingUrl===e.url));
+      try {
+      const options = stopCode?[]:[...grouped.values()].filter(e=>!existing?.events.some(old=>old.bookingUrl===e.url));
       const ranked = options.length
         ? await step.do("select worthwhile events", AI_ONCE, () =>
             generate(
@@ -233,6 +244,7 @@ export class DailyEdition extends WorkflowEntrypoint<Env, { day: string }> {
         publishedEvents.push(result.value);
         evidence.push({ event: e });
       }
+      } catch(error){stopCode=taskErrorCode(error);}
       const note = [
         already.length+news.length < editionLimit
           ? "فقط گزارش‌های مرتبط و تأییدشده منتشر شده‌اند؛ تعداد خبرها ممکن است در هر بخش متفاوت باشد."
@@ -271,10 +283,8 @@ export class DailyEdition extends WorkflowEntrypoint<Env, { day: string }> {
           method: "PATCH",
           body: JSON.stringify({
             metrics: {
-              sources: health,
-              collected: candidates.length,
-              selected: news.length,
-              rejected,
+              ...metrics,
+              stopCode:stopCode||null,
               events: publishedEvents.length,
               searchCalls: 0,
             },

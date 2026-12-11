@@ -7,7 +7,7 @@ import {
   type WorkflowStep,
 } from "cloudflare:workers";
 import { db, rpc, upsert, type Env } from "./db";
-import { morningSlot, localDay, validDay, shiftDay } from "../shared/date";
+import { refreshSlot, localDay, validDay, shiftDay } from "../shared/date";
 import { sources } from "./sources";
 import { z } from "zod";
 import { generate } from "./ai";
@@ -18,9 +18,9 @@ import {
   writeEvent,
   validateEdition,
 } from "./editor";
-import type { Candidate, Article, EventItem } from "../shared/schema";
+import {editionSchema,type Candidate,type Article,type EventItem} from "../shared/schema";
 import { reviewItem } from "./review-item";
-import { sections, editionLimit } from "../shared/sections";
+import { sections, editionLimit, withinDailyQuotas } from "../shared/sections";
 import { runTask, taskErrorCode, type EditorialTask } from "./tasks";
 const RETRY = {
   retries: {
@@ -90,10 +90,13 @@ export class DailyEdition extends WorkflowEntrypoint<Env, { day: string }> {
     if (!validDay(day) || day !== localDay(event.timestamp))
       throw Error("INVALID_RUN_DATE");
     const claimed = await step.do("claim job", RETRY, () =>
-      rpc<boolean>(this.env, "claim_run", { p_id: run, p_day: day }),
+      rpc<boolean>(this.env, "claim_refresh", { p_id: run, p_day: day }),
     );
     if (!claimed) return { skipped: true };
     try {
+      const existing=await step.do("load current edition",RETRY,async()=>{const rows=await db<{payload:unknown}[]>(this.env,`editions?day=eq.${day}&select=payload`,{},false);return rows[0]?editionSchema.parse(rows[0].payload):null;});
+      const already=existing?.articles||[];
+      const finish=async(metrics:unknown)=>step.do("finish without new articles",RETRY,()=>rpc<boolean>(this.env,"finish_refresh",{p_run:run,p_metrics:metrics}));
       await step.do("verify model and configuration", RETRY, async () => {
         if (this.env.PRICING_MODEL !== this.env.OPENAI_MODEL)
           throw Error("PRICING_NOT_VERIFIED");
@@ -124,7 +127,7 @@ export class DailyEdition extends WorkflowEntrypoint<Env, { day: string }> {
           count: result.news.length + result.events.length,
         });
       }
-      if (!candidates.length) throw Error("NO_VERIFIED_NEWS");
+      if (!candidates.length) {if(!health.some(h=>h.ok))throw Error("NO_REACHABLE_SOURCES");return {published:false,checked:await finish({sources:health,collected:0,selected:0,reason:"no_candidates"})};}
       const previous = await step.do("load prior coverage", RETRY, () =>
         db<any[]>(
           this.env,
@@ -133,15 +136,15 @@ export class DailyEdition extends WorkflowEntrypoint<Env, { day: string }> {
       );
       const uniqueCandidates = [...new Map(candidates.map((c) => [c.id, c])).values()];
       const eligible = uniqueCandidates.filter(
-        (c) => !previous.some((p) => p.id === c.id && p.hash === c.hash),
+        (c) => !previous.some((p) => p.id === c.id && p.hash === c.hash) && !already.some(a=>a.id===`${day}-${c.id.slice(0,18)}`||a.sourceUrl===c.url) && withinDailyQuotas([...already,c]),
       ).sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
       // Bound ranking input and reserve room for cities before general news.
       const fresh = sections.flatMap((section) =>
         eligible.filter((c) => c.section === section).slice(0, section === "vancouver" ? 36 : section === "canada" ? 20 : 8)
       );
-      if (!fresh.length) throw Error("NO_NEW_NEWS");
+      if (!fresh.length) return {published:false,checked:await finish({sources:health,collected:candidates.length,selected:0,reason:"no_eligible_news_or_quota_full"})};
       const selected = await step.do("rank and deduplicate", AI_ONCE, () =>
-        selectNews(this.env, run, day, fresh, previous),
+        selectNews(this.env, run, day, fresh, previous, already),
       );
       const news: Article[] = [],
         evidence: unknown[] = [],
@@ -154,6 +157,7 @@ export class DailyEdition extends WorkflowEntrypoint<Env, { day: string }> {
         )
           continue;
         const c = fresh.find((c) => c.id === selection.id)!;
+        if(!withinDailyQuotas([...already,...news,c]))continue;
         const result = await runTask<
           { ok: true; value: Awaited<ReturnType<typeof writeArticle>> } | { ok: false; code: string }
         >(this.env, step, `write and verify ${c.id.slice(0, 20)}`, {
@@ -164,7 +168,7 @@ export class DailyEdition extends WorkflowEntrypoint<Env, { day: string }> {
           continue;
         }
         const report = result.value;
-        news.push(report.article);
+        news.push({...report.article,sitePublishedAt:new Date().toISOString()});
         evidence.push(report.evidence);
         processed.push({
           id: c.id,
@@ -180,7 +184,7 @@ export class DailyEdition extends WorkflowEntrypoint<Env, { day: string }> {
             body: JSON.stringify({ metrics: { sources: health, collected: candidates.length, selected: 0, attempted: selected.length, rejected, events: 0 } }),
           }),
         );
-        throw Error("NO_APPROVED_NEWS");
+        return {published:false,checked:await finish({sources:health,collected:candidates.length,selected:0,rejected,reason:"no_approved_news"})};
       }
       const publishedEvents: EventItem[] = [];
       // Explicit, verified occurrences; duplicate event URLs are collapsed.
@@ -195,7 +199,7 @@ export class DailyEdition extends WorkflowEntrypoint<Env, { day: string }> {
           );
         } else grouped.set(e.url, { ...e, occurrences: [...e.occurrences] });
       }
-      const options = [...grouped.values()];
+      const options = [...grouped.values()].filter(e=>!existing?.events.some(old=>old.bookingUrl===e.url));
       const ranked = options.length
         ? await step.do("select worthwhile events", AI_ONCE, () =>
             generate(
@@ -216,7 +220,7 @@ export class DailyEdition extends WorkflowEntrypoint<Env, { day: string }> {
       const uniqueEvents = [...new Set(ranked.ids)]
         .map((id) => options.find((e) => e.id === id))
         .filter((e): e is VerifiedEvent => !!e);
-      for (const e of uniqueEvents) {
+      for (const e of uniqueEvents.slice(0,Math.max(0,6-(existing?.events.length||0)))) {
         const result = await runTask<
           { ok: true; value: EventItem } | { ok: false; code: string }
         >(this.env, step, `event ${e.id.slice(0, 20)}`, {
@@ -230,7 +234,7 @@ export class DailyEdition extends WorkflowEntrypoint<Env, { day: string }> {
         evidence.push({ event: e });
       }
       const note = [
-        news.length < editionLimit
+        already.length+news.length < editionLimit
           ? "فقط گزارش‌های مرتبط و تأییدشده منتشر شده‌اند؛ تعداد خبرها ممکن است در هر بخش متفاوت باشد."
           : "",
         publishedEvents.length < 3
@@ -254,7 +258,7 @@ export class DailyEdition extends WorkflowEntrypoint<Env, { day: string }> {
         event.timestamp,
       );
       const published = await step.do("atomic publication", RETRY, () =>
-        rpc<boolean>(this.env, "publish_edition", {
+        rpc<boolean>(this.env, "append_refresh", {
           p_run: run,
           p_day: day,
           p_payload: edition,
@@ -315,16 +319,14 @@ export default {
   async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext) {
     const now = new Date(event.scheduledTime);
     if(event.cron === "*/15 * * * *") { ctx.waitUntil(refreshStoryImages(env,now).catch(()=>console.error("IMAGE_REFRESH_FAILED"))); return; }
-    const slot = morningSlot(now);
+    const slot = refreshSlot(now);
     if (env.UPDATES_PAUSED === "true" || !slot) return;
     const day = localDay(now);
     ctx.waitUntil((async () => {
-      const existing = await db<any[]>(env, `editions?day=eq.${day}&select=day`, {}, false);
-      if (existing.length) return;
       const locks = await db<{ expires_at: string | null }[]>(env, "job_lock?id=eq.1&select=expires_at");
       if (locks[0]?.expires_at && Date.parse(locks[0].expires_at) > Date.now()) return;
       // Deterministic ID prevents repeated work in a single hourly slot.
-      await env.DAILY.createBatch([{ id: `auto-${day}-${slot}`, params: { day } }]);
+      await env.DAILY.createBatch([{ id: `refresh-${day}-${slot}`, params: { day } }]);
     })().catch(() => console.error("SCHEDULED_RETRY_FAILED")));
   },
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -354,14 +356,6 @@ export default {
           if (env.UPDATES_PAUSED === "true")
             return json({ error: "UPDATES_PAUSED" }, 409);
           const day = localDay();
-          const existing = await db<any[]>(
-            env,
-            `editions?day=eq.${day}&select=day`,
-            {},
-            false,
-          );
-          if (existing.length)
-            return json({ status: "already_published", day });
           const id = `manual-${day}-${crypto.randomUUID()}`;
           await env.DAILY.create({ id, params: { day } });
           return json({ id, day }, 202);

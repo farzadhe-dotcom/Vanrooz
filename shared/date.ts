@@ -74,3 +74,6 @@ export function occurrenceStatus(
     return "ongoing";
   return occ.some((x) => +new Date(x.start) > +now) ? "upcoming" : "finished";
 }
+
+// Cloudflare cron is UTC; gate each hour against Vancouver local time.
+export function refreshSlot(now:Date):string|null {const hour=new Intl.DateTimeFormat("en-US",{timeZone:TZ,hour:"2-digit",hourCycle:"h23"}).format(now);return Number(hour)%3===0?hour:null;}

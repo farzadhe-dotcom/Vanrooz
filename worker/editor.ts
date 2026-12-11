@@ -58,6 +58,7 @@ export async function selectNews(
   day: string,
   candidates: Candidate[],
   previous: unknown,
+  already: Article[] = [],
 ) {
   const result = await generate(
     env,
@@ -65,9 +66,11 @@ export async function selectNews(
     day,
     "selection",
     selectionSchema,
-    `Select up to 40 distinct important Canadian stories. Reserve up to 20 for genuinely Metro Vancouver local news (Vancouver, Burnaby, Richmond, Surrey, North/West Vancouver, Coquitlam, Langley and surrounding municipalities), and up to 20 for all other Canadian regions combined. Within the latter aim for a balanced mix: GTA up to 8, general/national/provincial Canada up to 8, Calgary, Edmonton, Ottawa, Montreal up to 5 each. Prefer at least one substantive story per available city. Neither half can borrow the other's quota. Do not invent stories or pad with trivial police notices or duplicate updates; balance public safety with housing, economy, migration, transit, health, and culture. Cover politics, economy, immigration, crime and public safety, housing, jobs, health, science, technology, sports, culture and society, based only on supplied material. Exclude routine weather forecasts and promotions; major severe-weather hazards are eligible. A city label must represent real local relevance, not just a minister or office location. Never fill a quota with weak news. Prefer last 24h, expand to 72h only for practical relevance. Maximize public impact, timeliness, practical value and topic diversity. Exclude promotions and weak local relevance. Deduplicate underlying events across sources. Return lowercase ASCII eventKey for underlying event. Do not repeat any prior event unless supplied material proves a significant new development. Match prior eventKeys when reporting the same event. All IDs must be exact candidate IDs; score 0-100.`,
+    `Select up to the supplied remainingTotal and remainingBySection of distinct important Canadian stories. Already published articles consume the daily quota. Do not exceed remaining regional capacity. Select up to 40 distinct important Canadian stories. Reserve up to 20 for genuinely Metro Vancouver local news (Vancouver, Burnaby, Richmond, Surrey, North/West Vancouver, Coquitlam, Langley and surrounding municipalities), and up to 20 for all other Canadian regions combined. Within the latter aim for a balanced mix: GTA up to 8, general/national/provincial Canada up to 8, Calgary, Edmonton, Ottawa, Montreal up to 5 each. Prefer at least one substantive story per available city. Neither half can borrow the other's quota. Do not invent stories or pad with trivial police notices or duplicate updates; balance public safety with housing, economy, migration, transit, health, and culture. Cover politics, economy, immigration, crime and public safety, housing, jobs, health, science, technology, sports, culture and society, based only on supplied material. Exclude routine weather forecasts and promotions; major severe-weather hazards are eligible. A city label must represent real local relevance, not just a minister or office location. Never fill a quota with weak news. Prefer last 24h, expand to 72h only for practical relevance. Maximize public impact, timeliness, practical value and topic diversity. Exclude promotions and weak local relevance. Deduplicate underlying events across sources. Return lowercase ASCII eventKey for underlying event. Do not repeat any prior event unless supplied material proves a significant new development. Match prior eventKeys when reporting the same event. All IDs must be exact candidate IDs; score 0-100.`,
     {
       editionDay: day,
+      remainingTotal: editionLimit-already.length,
+      remainingBySection: Object.fromEntries(["canada","vancouver","toronto","calgary","ottawa","montreal","edmonton"].map(s=>[s,sectionLimit(s as Section)-already.filter(a=>a.section===s).length])),
       candidates: candidates.map(({ id, section, title, text, publishedAt }) => ({
         id, section, title: title.slice(0, 220), text: text.slice(0, 280), publishedAt,
       })),
@@ -78,7 +81,8 @@ export async function selectNews(
   const ids = new Set<string>(),
     keys = new Set<string>();
   const counts = new Map<Section, number>();
-  let metro=0,other=0;
+  for(const a of already)counts.set(a.section,(counts.get(a.section)||0)+1);
+  let metro=already.filter(a=>a.section==="vancouver").length,other=already.length-metro;
   return result.selected
     .sort((a, b) => b.score - a.score)
     .filter((s) => {

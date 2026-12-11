@@ -27,6 +27,7 @@ export const articleSchema = z.object({
   intro: z.string().min(30).max(800),
   paragraphs: z.array(z.string().min(20).max(1800)).min(1).max(8),
   publishedAt: z.string().datetime({ offset: true }),
+  sitePublishedAt: z.string().datetime({ offset: true }).optional(),
   sourceName: z.string().min(1),
   sourceUrl: z.string().url().refine((u) => new URL(u).protocol === "https:").optional(),
   olderReason: z.string(),
@@ -58,6 +59,7 @@ export const eventSchema = z.object({
 });
 export const editionSchema = z.object({
   date: z.string(),
+  updatedAt: z.string().datetime({ offset: true }).optional(),
   publishedAt: z.string().datetime({ offset: true }),
   note: z.string(),
   articles: z.array(articleSchema).min(1).max(editionLimit),

@@ -1,6 +1,6 @@
 import React,{useEffect,useState} from "react";
 import {publicContactEmail} from "../shared/contact";
-import {aboutSections} from "../shared/site-pages";
+import {aboutSections,INSTAGRAM_URL,INSTAGRAM_HANDLE} from "../shared/site-pages";
 type Page="about"|"contact";
 export function infoPagePath():Page|null{
  const path=location.pathname.replace(/\/+$/,"");
@@ -20,7 +20,7 @@ function Contact(){
   <div className="info-contact-topics"><section><h2>پیشنهاد خبر و رویداد</h2><p>خبر محلی، رویداد ایرانی و فرهنگی یا موضوعی که ارزش پوشش دارد.</p></section><section><h2>اصلاح و بازخورد</h2><p>اگر مطلبی نیاز به اصلاح دارد، لطفاً عنوان یا لینک آن و توضیح خود را ارسال کنید.</p></section><section><h2>همکاری و تبلیغات</h2><p>برای پیشنهاد همکاری رسانه‌ای یا معرفی کسب‌وکار و برنامه‌های شهری با ما ارتباط بگیرید.</p></section></div>
   <div className="info-contact-box"><h2>راه‌های ارتباطی</h2>
    {email?<><p>ایمیل رسمی رسانه</p><a className="info-email" href={"mailto:"+email} dir="ltr">{email}</a></>:<p>{loaded?"ایمیل اختصاصی رسانه هنوز فعال نشده است.":"در حال دریافت اطلاعات تماس…"}</p>}
-   <p>اینستاگرام پارسی ونکوور</p><a className="info-email" dir="ltr" href="https://www.instagram.com/parsi.vancouver/" target="_blank" rel="noopener noreferrer">@parsi.vancouver</a>
+   <p>اینستاگرام پارسی ونکوور</p><a className="info-email" dir="ltr" href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer">{INSTAGRAM_HANDLE}</a>
   </div>
  </>;
 }

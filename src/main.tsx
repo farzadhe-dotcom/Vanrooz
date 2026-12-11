@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import "@fontsource-variable/vazirmatn";
 import "./style.css";
 import CityEvents from "./CityEvents";
-import {articlePath} from "../shared/site-pages";
+import {articlePath,INSTAGRAM_URL,INSTAGRAM_HANDLE} from "../shared/site-pages";
 import { InfoPage, InfoLinks, infoPagePath } from "./InfoPage";
 import {
   dateLabels,
@@ -159,6 +159,7 @@ function SiteHeader() { return (      <header>
 function SiteFooter() { return (      <footer className="site-footer">
         <div className="brand footer-brand"><span className="brand-wordmark">پارسی ونکوور<small dir="ltr">parsivancouver.com</small></span></div>
         <InfoLinks className="footer-info-links" />
+        <a className="footer-instagram" href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" aria-label="صفحه اینستاگرام پارسی ونکوور (در زبانه جدید)"><img src="/instagram-icon.svg" width="32" height="32" alt="" /><span><strong>پارسی ونکوور در اینستاگرام</strong><small dir="ltr">{INSTAGRAM_HANDLE}</small></span></a>
         <p>گزارش‌های فارسی بر پایهٔ منابع خبری، با کمک هوش مصنوعی.</p>
         <p>
           «عکس مرتبط» تصویر مستند خبر یا رویداد نیست. تاریخ و ساعت رویدادها به

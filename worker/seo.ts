@@ -56,7 +56,7 @@ export async function seoResponse(request:Request,env:Env):Promise<Response|null
   if(path==="/")return Response.redirect(SITE_ORIGIN+articlePath(id),301);
   const edition=(await readEditions(env,rows[0].edition_day))[0],a=edition?.articles.find(a=>a.id===id);
   if(!a)return notFound(env);
-  return page(env,articleBody(a,edition),{title:a.headline,description:a.intro,path:articlePath(id),article:a,publishedAt:edition.publishedAt});
+  return page(env,articleBody(a,edition),{title:a.headline,description:a.intro,path:articlePath(id),article:a,publishedAt:a.sitePublishedAt||edition.publishedAt});
  }
  if(path==="/"||path==="/index.html"){
   if(path==="/index.html")return Response.redirect(SITE_ORIGIN+"/"+url.search,301);

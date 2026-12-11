@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import "@fontsource-variable/vazirmatn";
 import "./style.css";
 import CityEvents from "./CityEvents";
+import {articlePath} from "../shared/site-pages";
 import { InfoPage, InfoLinks, infoPagePath } from "./InfoPage";
 import {
   dateLabels,
@@ -97,11 +98,7 @@ function Story({
         <Meta a={a} />
         <h2>
           <a
-            href={pageQuery({ article: a.id, date: a.id.slice(0, 10) })}
-            onClick={(e) => {
-              e.preventDefault();
-              onOpen();
-            }}
+            href={articlePath(a.id)}
           >
             {a.headline}
           </a>
@@ -169,6 +166,7 @@ function SiteFooter() { return (      <footer className="site-footer">
         </p>
       </footer>); }
 function SiteInfo() { return <><a className="skip" href="#content">رفتن به محتوا</a><SiteHeader/><main><InfoPage page={infoPagePath()!}/></main><SiteFooter/></>; }
+const initialNews=(()=>{try{const node=document.getElementById("initial-news");if(!node?.textContent)return null;const data=JSON.parse(node.textContent);return {...data,editions:editionSchema.array().parse(data.editions)} as {day:string;editions:Edition[];dates:string[];latest:string|null;status:string};}catch{return null;}})();
 function App() {
   const [day, setDay] = useState(() => {
       const q = new URLSearchParams(location.search).get("date");
@@ -176,11 +174,11 @@ function App() {
     }),
     [tab, setTab] = useState<Topic>(() => validTopic(new URLSearchParams(location.search).get("topic"))),
     [city, setCity] = useState(() => validCity(new URLSearchParams(location.search).get("city"))),
-    [edition, setEdition] = useState<Edition | null>(null),
-    [feed, setFeed] = useState<Edition[]>([]),
-    [dates, setDates] = useState<string[]>([]),
-    [latest, setLatest] = useState<string | null>(null),
-    [status, setStatus] = useState("loading"),
+    [edition, setEdition] = useState<Edition | null>(initialNews?.editions[0]||null),
+    [feed, setFeed] = useState<Edition[]>(initialNews?.editions||[]),
+    [dates, setDates] = useState<string[]>(initialNews?.dates||[]),
+    [latest, setLatest] = useState<string | null>(initialNews?.latest||null),
+    [status, setStatus] = useState(initialNews?.status||"loading"),
     [detail, setDetail] = useState<{
       type: "article" | "event";
       id: string;
@@ -204,9 +202,7 @@ function App() {
   }, []);
   useEffect(() => {
     const c = new AbortController();
-    setStatus("loading");
-    setEdition(null);
-    setFeed([]);
+    if(initialNews?.day!==day){setStatus("loading");setEdition(null);setFeed([]);}
     fetch(day ? `/api/editions/${day}` : "/api/feed", { signal: c.signal })
       .then(async (r) => {
         if (!r.ok) throw Error();
@@ -221,7 +217,7 @@ function App() {
         setStatus(d.status);
       })
       .catch((e) => {
-        if (e.name !== "AbortError") setStatus("error");
+        if (e.name !== "AbortError" && initialNews?.day!==day) setStatus("error");
       });
     return () => c.abort();
   }, [day]);

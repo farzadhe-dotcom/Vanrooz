@@ -1,5 +1,6 @@
 import React,{useEffect,useState} from "react";
 import {publicContactEmail} from "../shared/contact";
+import {aboutSections} from "../shared/site-pages";
 type Page="about"|"contact";
 export function infoPagePath():Page|null{
  const path=location.pathname.replace(/\/+$/,"");
@@ -29,12 +30,8 @@ export function InfoPage({page}:{page:Page}){
  return <article id="content" className="info-page">
   <div className="info-hero"><span dir="ltr">PARSI VANCOUVER</span><h1>{title}</h1><p>{page==="about"?"کانادا، به زبان فارسی":"با پارسی ونکوور در ارتباط باشید"}</p></div>
   <div className="info-body">{page==="about"?<>
-   <p className="info-intro">پارسی ونکوور یک رسانه دیجیتال فارسی‌زبان و مجله شهری است که با تمرکز بر مترو ونکوور، بریتیش کلمبیا و سراسر کانادا، اخبار و اطلاعات کاربردی را در اختیار مخاطبان فارسی‌زبان قرار می‌دهد.</p>
-   <h2>هدف ما</h2><p>دسترسی ساده‌تر به اخبار مهم، اطلاعات مهاجرتی، اقتصاد و کار، زندگی روزمره، سلامت، فرهنگ و رویدادهای شهری؛ به زبانی روشن و قابل فهم.</p>
-   <h2>رویدادها و جامعه ایرانی</h2><p>معرفی کنسرت‌ها، جشنواره‌ها، برنامه‌های فرهنگی و اجتماعی مترو ونکوور، با توجه ویژه به رویدادهای ایرانی و فارسی‌زبان.</p>
-   <h2>شیوه تهیه مطالب</h2><p>مطالب با استفاده از منابع خبری و رسمی، همراه با کمک هوش مصنوعی در گردآوری، نگارش فارسی و بررسی اطلاعات تهیه می‌شوند. تلاش ما ارائه محتوای دقیق، قابل پیگیری و بدون اغراق است. منابع اصلی در خبرها درج می‌شوند؛ تصاویر تولیدشده با هوش مصنوعی یا تصاویر مرتبط، عکس مستند رویداد نیستند.</p>
-   <h2>ارتباط با مخاطبان</h2><p>بازخورد و پیشنهادهای شما به بهتر شدن رسانه کمک می‌کند. برای ارسال خبر، اصلاح مطلب یا پیشنهاد همکاری از صفحه <a href="/contact">تماس با ما</a> استفاده کنید.</p>
-   <p className="info-note">مطالب این رسانه جنبه اطلاع‌رسانی دارند و جایگزین مشاوره تخصصی حقوقی، مهاجرتی، پزشکی یا مالی نیستند.</p>
+   {aboutSections.map(([heading,copy])=><section key={heading}><h2>{heading}</h2><p>{copy}</p></section>)}
+   <a href="/contact">تماس با ما</a>
   </>:<Contact/>}</div>
   <a className="info-back" href="/">بازگشت به صفحه اصلی ←</a>
  </article>;

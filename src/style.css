@@ -805,3 +805,6 @@ body[data-layout="magazine"] nav{background:white;margin-bottom:10px;padding-inl
  .masthead .brand-wordmark small{font-size:15px;letter-spacing:-.2px;margin-top:3px}
 }
 @media(max-width:340px){.masthead .brand-logo{width:70px}.masthead .brand-wordmark{font-size:19px}.masthead .brand-wordmark small{font-size:14px}}
+
+/* Native links and forms in server-rendered pages. */
+html[lang="fa"]{direction:rtl}body{overflow-wrap:break-word}button,select,input,textarea{font-family:inherit}.ssr-topics{overflow-x:auto;scrollbar-width:thin;gap:14px!important}.ssr-topics a{display:block;flex:none;padding:14px 4px;border-bottom:3px solid transparent;font-size:14px;white-space:nowrap}.ssr-topics a[aria-current=page]{border-color:var(--red);font-weight:800;color:var(--red)}.city-options a{flex:none;padding:6px 11px;border:1px solid #dedee2;border-radius:3px;background:#f7f7f8;color:#404244;white-space:nowrap}.city-options a[aria-current=page]{background:#404244;color:white}.ssr-archive{display:flex;gap:8px;align-items:center;min-width:0}.ssr-archive select{max-width:100%}.ssr-archive button{background:var(--red);color:white;padding:6px 10px;border-radius:3px}.article-source a{overflow-wrap:anywhere}.reader .back{display:inline-block}.info-body{overflow-wrap:anywhere}

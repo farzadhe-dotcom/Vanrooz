@@ -1,3 +1,4 @@
+import { seoResponse } from "./seo";
 import { publicContactEmail } from "../shared/contact";
 import { refreshStoryImages, attachStoryImages } from "./story-images";
 import {
@@ -422,6 +423,8 @@ export default {
       }
       if (url.pathname.startsWith("/api/"))
         return json({ error: "NOT_FOUND" }, 404);
+      const rendered = await seoResponse(request,env);
+      if(rendered) return request.method==="HEAD"?new Response(null,{status:rendered.status,headers:rendered.headers}):rendered;
       return env.ASSETS.fetch(request);
     } catch (error) {
       const safeCode =

@@ -159,7 +159,7 @@ function SiteHeader() { return (      <header>
 function SiteFooter() { return (      <footer className="site-footer">
         <div className="brand footer-brand"><span className="brand-wordmark">پارسی ونکوور<small dir="ltr">parsivancouver.com</small></span></div>
         <InfoLinks className="footer-info-links" />
-        <a className="footer-instagram" href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" aria-label="صفحه اینستاگرام پارسی ونکوور (در زبانه جدید)"><img src="/instagram-icon.svg" width="32" height="32" alt="" /><span><strong>پارسی ونکوور در اینستاگرام</strong><small dir="ltr">{INSTAGRAM_HANDLE}</small></span></a>
+        <a className="footer-instagram" href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" aria-label="صفحه اینستاگرام پارسی ونکوور (در زبانه جدید)"><svg className="footer-instagram-icon" aria-hidden="true" focusable="false" width="26" height="26" viewBox="0 0 48 48" fill="none" stroke="#404244" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="5" width="38" height="38" rx="10"/><circle cx="24" cy="24" r="9"/><circle cx="35" cy="13" r="2.3" fill="#404244" stroke="none"/></svg><span><strong>پارسی ونکوور در اینستاگرام</strong><small dir="ltr">{INSTAGRAM_HANDLE}</small></span></a>
         <p>گزارش‌های فارسی بر پایهٔ منابع خبری، با کمک هوش مصنوعی.</p>
         <p>
           «عکس مرتبط» تصویر مستند خبر یا رویداد نیست. تاریخ و ساعت رویدادها به

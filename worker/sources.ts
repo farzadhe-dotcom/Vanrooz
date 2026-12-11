@@ -58,6 +58,13 @@ export const sources: Source[] = [
     rightsNote: "Federal regional RSS published at Canada.ca/news/subscribe-emails.html; same bounded factual reporting and attribution restrictions as national feed. Runtime verification pending.",
     feedOnly: true, maxWords: 100, imageKey: "canada",
   })),
+  // Official detachment RSS feeds, for original factual reporting only, not redistribution.
+  ...[["burnaby","602","برنابی"],["coquitlam","633","کوکیتلام"],["langley","642","لنگلی"],["north-vancouver","651","نورث ونکوور"],["richmond","603","ریچموند"],["surrey","481","سوری"]].map(([id,detachment,label]):Source=>({
+    id:"rcmp-"+id,name:"پلیس RCMP "+label,kind:"rss",url:"https://www.rcmp.ca/en/feed-flux/news-nouvelles/detachment-detachement/"+detachment,
+    hosts:["www.rcmp.ca","rcmp.ca"],section:"vancouver",enabled:true,rightsReviewed:true,feedOnly:true,maxWords:85,imageKey:"vancouver",
+    rightsNote:"Official public RSS subscription https://www.rcmp.ca/en/bc/news/web-feeds and terms https://www.rcmp.ca/en/terms-and-conditions reviewed 2026-12-10. Use original factual news summaries only; no reproduction, images, logos, or translations of releases. Attribute RCMP and link directly. Endpoint published by agency; runtime response unverified."
+  })),
+  {id:"calgary-city",name:"شهرداری کلگری",kind:"rss",url:"https://newsroom.calgary.ca/tagfeed/en/tags/transportation%2Ccity__news",hosts:["newsroom.calgary.ca"],section:"calgary",enabled:true,rightsReviewed:true,feedOnly:true,maxWords:100,imageKey:"canada",rightsNote:"Official city newsroom RSS linked from city-news-releases page; https://newsroom.calgary.ca/city-of-calgary-newsroom-now-offers-more-content/ explicitly offers media use. Original factual summaries, attribution, no copying images. Runtime verification pending."},
   {
     id: "ircc", name: "اداره مهاجرت کانادا (IRCC)", kind: "rss",
     url: "https://api.io.canada.ca/io-server/gc/news/en/v2?atomtitle=Immigration%2C+Refugees+and+Citizenship+Canada&dept=departmentofcitizenshipandimmigration&format=atom&orderBy=desc&pick=50&publishedDate%3E=2021-07-23&sort=publishedDate",

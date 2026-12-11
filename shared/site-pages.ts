@@ -17,3 +17,6 @@ export const contactSections=[
  ["اصلاح و بازخورد","برای اصلاح مطلب، عنوان یا لینک خبر و توضیح خود را ارسال کنید."],
  ["همکاری و تبلیغات","برای پیشنهاد همکاری رسانه‌ای یا معرفی کسب‌وکار و برنامه‌های شهری با ما ارتباط بگیرید."]
 ] as const;
+
+export const INSTAGRAM_URL="https://www.instagram.com/parsi.vancouver/";
+export const INSTAGRAM_HANDLE="@parsi.vancouver";

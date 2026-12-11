@@ -73,6 +73,45 @@ export const sources: Source[] = [
     rightsNote: "Official federal departmental subscription feed; original factual summaries with direct link, no complete translations; runtime verification pending.",
     feedOnly: true, maxWords: 100, imageKey: "canada",
   },
+
+  // Publicly listed federal subscription endpoints; factual original reports only.
+  ...[
+    ["finance","Department of Finance Canada","departmentfinance","وزارت دارایی کانادا",50],
+    ["employment","Employment and Social Development Canada","departmentofemploymentandsocialdevelopment","اشتغال و توسعه اجتماعی کانادا",50],
+    ["health","Health Canada","departmentofhealth","وزارت بهداشت کانادا",50],
+    ["housing","Housing Infrastructure, and Communities Canada","officeinfrastructure","مسکن و زیرساخت کانادا",50],
+    ["irb","Immigration and Refugee Board of Canada","immigrationrefugee","هیئت مهاجرت و پناهندگی کانادا",50],
+    ["transport","Transport Canada","departmentoftransport","وزارت حمل‌ونقل کانادا",50],
+    ["revenue","Canada Revenue Agency","revenueagency","آژانس درآمد کانادا (CRA)",50],
+    ["pacific-economic","Pacific Economic Development Canada","pacificeconomicdevelopment","توسعه اقتصادی منطقه پاسیفیک کانادا",100],
+  ].map(([id,label,dept,name,pick]):Source=>({
+    id:"federal-"+id,name:String(name),kind:"rss",
+    url:"https://api.io.canada.ca/io-server/gc/news/en/v2?atomtitle="+encodeURIComponent(String(label))+"&dept="+dept+"&format=atom&orderBy=desc&pick="+pick+"&publishedDate%3E="+(pick===100?"2021-10-25":"2021-07-23")+"&sort=publishedDate",
+    hosts:["api.io.canada.ca","www.canada.ca"],section:"canada",
+    enabled:true,rightsReviewed:true,feedOnly:true,maxWords:100,imageKey:"canada",
+    rightsNote:"Official department feeds linked from https://www.canada.ca/en/news/subscribe-emails.html; same factual reporting and attribution policy as federal national feed. No full translations or publisher images. Endpoint listed; live worker fetch not yet verified."
+  })),
+  ...[
+    ["manitoba","Manitoba","mb46"],
+    ["saskatchewan","Saskatchewan","sk47"],
+  ].map(([id,label,location]):Source=>({
+    id:"federal-"+id,name:"دولت کانادا – "+label,kind:"rss",
+    url:"https://api.io.canada.ca/io-server/gc/news/en/v2?atomtitle="+encodeURIComponent(label)+"&format=atom&location="+location+"&orderBy=desc&pick=100&publishedDate%3E=2021-10-25&sort=publishedDate",
+    hosts:["api.io.canada.ca","www.canada.ca"],section:"canada",enabled:true,rightsReviewed:true,feedOnly:true,maxWords:100,imageKey:"canada",
+    rightsNote:"Official regional feeds linked by Canada.ca; original factual reporting only, attribution and link, no reproduction. Live worker response pending."
+  })),
+  {
+    id:"bank-of-canada",name:"Bank of Canada – بانک مرکزی کانادا (گزارش مستقل)",kind:"rss",
+    url:"https://www.bankofcanada.ca/content_type/press-releases/feed/",hosts:["www.bankofcanada.ca","bankofcanada.ca"],section:"canada",
+    enabled:true,rightsReviewed:true,feedOnly:true,maxWords:100,imageKey:"canada",
+    rightsNote:"Official RSS https://www.bankofcanada.ca/rss-feeds/ and https://www.bankofcanada.ca/terms/ reviewed 2026-12-11. Attribute source, identify changes (independent Persian report), verify accuracy; exclude third-party content, logos and images. Free public site only. Live worker response pending."
+  },
+  {
+    id:"statistics-canada",name:"Statistics Canada – The Daily (گزارش مستقل، بدون تأیید اداره آمار)",kind:"rss",
+    url:"https://www150.statcan.gc.ca/n1/rss/dai-quo/0-eng.atom",hosts:["www150.statcan.gc.ca","www.statcan.gc.ca","statcan.gc.ca"],section:"canada",
+    enabled:true,rightsReviewed:true,feedOnly:true,maxWords:100,imageKey:"canada",
+    rightsNote:"Official all-subject feed https://www.statcan.gc.ca/en/sc/rss and open licence https://www.statcan.gc.ca/en/terms-conditions/open-licence reviewed 2026-12-11. Independent factual reporting from release summaries only, not redistribution of data products, tables or third-party material. Source product and release date shown, no endorsement, no original imagery. Live worker response pending."
+  },
   {
     id: "civic-theatres",
     name: "تئاترهای شهری ونکوور",

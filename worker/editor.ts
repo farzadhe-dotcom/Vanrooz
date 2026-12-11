@@ -59,6 +59,7 @@ export async function selectNews(
   candidates: Candidate[],
   previous: unknown,
   already: Article[] = [],
+  alternatives = false,
 ) {
   const result = await generate(
     env,
@@ -66,7 +67,7 @@ export async function selectNews(
     day,
     "selection",
     selectionSchema,
-    `Select up to the supplied remainingTotal and remainingBySection of distinct important Canadian stories. Already published articles consume the daily quota. Do not exceed remaining regional capacity. Select up to 40 distinct important Canadian stories. Reserve up to 20 for genuinely Metro Vancouver local news (Vancouver, Burnaby, Richmond, Surrey, North/West Vancouver, Coquitlam, Langley and surrounding municipalities), and up to 20 for all other Canadian regions combined. Within the latter aim for a balanced mix: GTA up to 8, general/national/provincial Canada up to 8, Calgary, Edmonton, Ottawa, Montreal up to 5 each. Prefer at least one substantive story per available city. Neither half can borrow the other's quota. Do not invent stories or pad with trivial police notices or duplicate updates; balance public safety with housing, economy, migration, transit, health, and culture. Cover politics, economy, immigration, crime and public safety, housing, jobs, health, science, technology, sports, culture and society, based only on supplied material. Exclude routine weather forecasts and promotions; major severe-weather hazards are eligible. A city label must represent real local relevance, not just a minister or office location. Never fill a quota with weak news. Prefer last 24h, expand to 72h only for practical relevance. Maximize public impact, timeliness, practical value and topic diversity. Exclude promotions and weak local relevance. Deduplicate underlying events across sources. Return lowercase ASCII eventKey for underlying event. Do not repeat any prior event unless supplied material proves a significant new development. Match prior eventKeys when reporting the same event. All IDs must be exact candidate IDs; score 0-100.`,
+    (alternatives ? "Rank up to 40 worthwhile distinct candidate stories, including reserve alternatives beyond remaining publication quotas so failed articles can be replaced. This is a candidate queue, not permission to publish beyond quotas. Include useful, factual regional and national updates (including practical service, public health, housing, economy and community information), not only major breaking events. Do not repeat previously covered events without substantive changes; do not include promotional or ceremonial-only material. Return more eligible alternatives whenever available. " : "") + `Select up to the supplied remainingTotal and remainingBySection of distinct important Canadian stories. Already published articles consume the daily quota. Do not exceed remaining regional capacity. Select up to 40 distinct important Canadian stories. Reserve up to 20 for genuinely Metro Vancouver local news (Vancouver, Burnaby, Richmond, Surrey, North/West Vancouver, Coquitlam, Langley and surrounding municipalities), and up to 20 for all other Canadian regions combined. Within the latter aim for a balanced mix: GTA up to 8, general/national/provincial Canada up to 8, Calgary, Edmonton, Ottawa, Montreal up to 5 each. Prefer at least one substantive story per available city. Neither half can borrow the other's quota. Do not invent stories or pad with trivial police notices or duplicate updates; balance public safety with housing, economy, migration, transit, health, and culture. Cover politics, economy, immigration, crime and public safety, housing, jobs, health, science, technology, sports, culture and society, based only on supplied material. Exclude routine weather forecasts and promotions; major severe-weather hazards are eligible. A city label must represent real local relevance, not just a minister or office location. Never fill a quota with weak news. Prefer last 24h, expand to 72h only for practical relevance. Maximize public impact, timeliness, practical value and topic diversity. Exclude promotions and weak local relevance. Deduplicate underlying events across sources. Return lowercase ASCII eventKey for underlying event. Do not repeat any prior event unless supplied material proves a significant new development. Match prior eventKeys when reporting the same event. All IDs must be exact candidate IDs; score 0-100.`,
     {
       editionDay: day,
       remainingTotal: editionLimit-already.length,
@@ -95,8 +96,8 @@ export async function selectNews(
         !/^[a-z0-9-]{3,160}$/.test(s.eventKey)
       )
         return false;
-      if ((counts.get(c.section) || 0) >= sectionLimit(c.section)) return false;
-      if(c.section==="vancouver" ? metro>=metroLimit : other>=otherLimit) return false;
+      if (!alternatives && (counts.get(c.section) || 0) >= sectionLimit(c.section)) return false;
+      if(!alternatives && (c.section==="vancouver" ? metro>=metroLimit : other>=otherLimit)) return false;
       if(c.section==="vancouver")metro++;else other++;
       ids.add(s.id);
       keys.add(s.eventKey);
@@ -119,9 +120,9 @@ export async function writeArticle(
     const r = await generate(
       env, run, day, attempt ? "revise_persian_report" : "persian_brief",
       reportSchema,
-      instructions + (attempt ? " Revise the rejected draft using the audit feedback as suggestions, not evidence. Remove any doubtful claim rather than inventing a correction; write a substantially shorter brief if needed. Rebuild the evidence spans from the original source." : ""),
+      instructions + " Prefer two or three clearly supported facts; a concise useful brief is sufficient. Do not pad." + (attempt ? " Revise the rejected draft using the audit feedback as suggestions, not evidence. Remove any doubtful claim rather than inventing a correction; write a substantially shorter brief if needed. Rebuild the evidence spans from the original source." : ""),
       attempt ? { source: c, previousDraft: priorDraft, feedback } : c,
-      1700,
+      4000,
     );
     priorDraft = r;
     const total = [r.headline, r.intro, ...r.paragraphs].join(" ");
@@ -136,7 +137,7 @@ export async function writeArticle(
       feedback = ["Use a valid short Persian headline, intro and distinct factual paragraph within all length and format limits."];
       continue;
     }
-    const v = await generate(env, run, day, "verify_brief", verifySchema, audit, { source: c, report: r }, 1200);
+    const v = await generate(env, run, day, "verify_brief", verifySchema, audit, { source: c, report: r }, 2400);
     if (v.supported && v.naturalPersian && v.originalReport && v.problems.length === 0) {
       accepted = { draft: r, review: v };
       break;

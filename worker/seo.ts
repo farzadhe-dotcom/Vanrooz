@@ -46,7 +46,7 @@ export async function seoResponse(request:Request,env:Env):Promise<Response|null
  }
  if(path==="/about"||path==="/contact"){
   const about=path==="/about";
-  return page(env,infoBody(about?"about":"contact",env.CONTACT_EMAIL),{title:about?"درباره ما":"تماس با ما",description:about?"معرفی پارسی ونکوور، منابع، شیوه به‌روزرسانی و کنترل کیفیت اخبار.":"ارتباط با پارسی ونکوور، پیشنهاد خبر و رویداد، اصلاح مطالب و همکاری.",path});
+  return page(env,infoBody(about?"about":"contact",env.CONTACT_EMAIL),{title:about?"درباره ما":"تماس با ما",description:about?"معرفی رسانه پارسی ونکوور، جامعه ایرانی و منابع خبری کانادا.":"ارتباط با پارسی ونکوور، پیشنهاد خبر و رویداد، اصلاح مطالب و همکاری.",path});
  }
  if(path.startsWith("/news/")||(path==="/"&&url.searchParams.has("article"))){
   const id=path.startsWith("/news/")?path.slice(6):url.searchParams.get("article")||"";

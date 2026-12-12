@@ -3,6 +3,9 @@ import { createRoot } from "react-dom/client";
 import "@fontsource-variable/vazirmatn";
 import "./style.css";
 import CityEvents from "./CityEvents";
+import {catalogItem,type CatalogItem} from "../shared/city-events";
+import {showsMetroEvents,metroEventCards,metroEventPath,eventDate,eventPlace,eventType,type MetroEventCard} from "../shared/metro-event-news";
+import {fallbackNewsImage} from "../shared/news-image";
 import {articlePath,INSTAGRAM_URL,INSTAGRAM_HANDLE} from "../shared/site-pages";
 import { InfoPage, InfoLinks, infoPagePath } from "./InfoPage";
 import {
@@ -110,6 +113,7 @@ function Story({
     </article>
   );
 }
+function MetroEventStory({e}:{e:MetroEventCard}) {return <article className="story metro-event-story"><Photo image={fallbackNewsImage}/><div className="story-copy"><div className="meta"><span>رویداد · {eventType(e)}</span><time dateTime={e.slots[0].start}>{eventDate(e.slots[0].start)}</time></div><h2><a href={metroEventPath(e.id)}>{e.title}</a></h2><p>{e.description}</p><span className="source">{eventPlace(e)}{e.price?" · "+e.price:""}</span></div></article>;}
 function EventCard({ e, onOpen }: { e: EventItem; onOpen: () => void }) {
   const status = occurrenceStatus(e.occurrences);
   return (
@@ -167,7 +171,7 @@ function SiteFooter() { return (      <footer className="site-footer">
         </p>
       </footer>); }
 function SiteInfo() { return <><a className="skip" href="#content">رفتن به محتوا</a><SiteHeader/><main><InfoPage page={infoPagePath()!}/></main><SiteFooter/></>; }
-const initialNews=(()=>{try{const node=document.getElementById("initial-news");if(!node?.textContent)return null;const data=JSON.parse(node.textContent);return {...data,editions:editionSchema.array().parse(data.editions)} as {day:string;editions:Edition[];dates:string[];latest:string|null;status:string};}catch{return null;}})();
+const initialNews=(()=>{try{const node=document.getElementById("initial-news");if(!node?.textContent)return null;const data=JSON.parse(node.textContent);return {...data,editions:editionSchema.array().parse(data.editions),catalog:catalogItem.array().parse(data.catalog||[])} as {day:string;editions:Edition[];dates:string[];latest:string|null;status:string;catalog:CatalogItem[]};}catch{return null;}})();
 function App() {
   const [day, setDay] = useState(() => {
       const q = new URLSearchParams(location.search).get("date");
@@ -180,6 +184,8 @@ function App() {
     [dates, setDates] = useState<string[]>(initialNews?.dates||[]),
     [latest, setLatest] = useState<string | null>(initialNews?.latest||null),
     [status, setStatus] = useState(initialNews?.status||"loading"),
+    [catalog,setCatalog]=useState<CatalogItem[]>(initialNews?.catalog||[]),
+    [catalogNow,setCatalogNow]=useState(()=>new Date()),
     [detail, setDetail] = useState<{
       type: "article" | "event";
       id: string;
@@ -222,6 +228,8 @@ function App() {
       });
     return () => c.abort();
   }, [day]);
+  const showCatalog=showsMetroEvents(city,tab,day);
+  useEffect(()=>{if(!showCatalog)return;const ctrl=new AbortController();fetch("/api/city-events",{signal:ctrl.signal}).then(async r=>{if(!r.ok)throw Error();return r.json()}).then(d=>{const raw=(d as {events:unknown[]}).events;setCatalog(raw.flatMap(x=>{const v=catalogItem.safeParse(x);return v.success?[v.data]:[]}));setCatalogNow(new Date());}).catch(()=>{});const timer=setInterval(()=>setCatalogNow(new Date()),60000);return()=>{ctrl.abort();clearInterval(timer)}},[showCatalog]);
   function filterQuery(d: string, t: Topic = tab, c = city) {
     return { ...(d ? {date:d} : {}), ...(t !== "all" ? {topic:t} : {}), ...(c !== "all" ? {city:c} : {}) };
   }
@@ -249,6 +257,7 @@ function App() {
         ? feed.flatMap((d) => d.events).find((e) => e.id === detail.id)
         : null;
   const news = mergeNews(feed).filter((a) => matchesRegion(a, city) && matchesTopic(a, tab));
+  const metroEvents=metroEventCards(catalog,city,tab,day,catalogNow);
   const events = feed.flatMap(d=>d.events).filter((e,i,all)=>all.findIndex(x=>x.id===e.id)===i && (day || occurrenceStatus(e.occurrences)!=="finished"));
   return (
     <>
@@ -315,12 +324,12 @@ function App() {
           aria-labelledby={`tab-${tab}`}
           aria-live="polite"
         >
-          {tab === "events" && !detail ? <CityEvents /> : status === "loading" ? (
+          {tab === "events" && !detail ? <CityEvents /> : status === "loading" && !metroEvents.length ? (
             <div className="empty">
               <span className="spinner" />
               <h1>در حال دریافت نسخه…</h1>
             </div>
-          ) : status === "error" ? (
+          ) : status === "error" && !metroEvents.length ? (
             <div className="empty">
               <h1>دریافت خبرها ممکن نشد</h1>
               <p>لطفاً کمی بعد دوباره تلاش کنید.</p>
@@ -328,7 +337,7 @@ function App() {
                 تلاش دوباره
               </button>
             </div>
-          ) : !edition ? (
+          ) : !edition && !metroEvents.length ? (
             <div className="empty">
               <span className="eyebrow">پارسی ونکوور / {day ? dateLabels(day).fa : "آخرین مطالب"}</span>
               <h1>
@@ -433,9 +442,9 @@ function App() {
                   </span>
                   <h1>{tabs.find(([key]) => key === tab)?.[1] || "آخرین مطالب"}</h1>
                 </div>
-                <span className="counts">{tab === "events" ? faNum(events.length) + " رویداد" : faNum(news.length) + " خبر"}</span>
+                <span className="counts">{tab === "events" ? faNum(events.length) + " رویداد" : faNum(news.length) + " خبر" + (metroEvents.length?" · "+faNum(metroEvents.length)+" رویداد":"")}</span>
               </div>
-              {tab !== "events" && !news.length && <div className="empty"><h2>در این بخش هنوز خبری منتشر نشده است</h2><p>خبرهای مرتبط پس از تأیید در اینجا نمایش داده می‌شوند.</p></div>}
+              {tab !== "events" && !news.length && !metroEvents.length && <div className="empty"><h2>در این بخش هنوز خبری منتشر نشده است</h2><p>خبرهای مرتبط پس از تأیید در اینجا نمایش داده می‌شوند.</p></div>}
               {tab === "all" && ["all","bc","vancouver"].includes(city) && <button className="events-home-link" onClick={()=>{changeFilter("events");window.scrollTo(0,0)}}><span><strong>امشب کجا بریم؟</strong><small>ایونت‌های ایرانی، کنسرت‌ها و تفریحات مترو ونکوور</small></span><span aria-hidden="true">←</span></button>}
               {tab !== "events" && news.length > 0 && (
                 <section className="top-stories" aria-label="خبرهای منتخب">
@@ -456,7 +465,7 @@ function App() {
                   </div>
                 </section>
               )}
-              {(tab === "events" || (tab === "all" && events.length > 0 && ["all","bc","vancouver"].includes(city))) && (
+              {(tab === "events" || (tab === "all" && events.length > 0 && !metroEvents.length && ["all","bc","vancouver"].includes(city))) && (
                 <section className="events">
                   <div className="section-title">
                     <h2>رویدادهای منتخب ونکوور</h2>
@@ -484,13 +493,14 @@ function App() {
                   )}
                 </section>
               )}
-              {tab !== "events" && news.length > 4 && (
+              {tab !== "events" && (news.length > 4 || metroEvents.length>0) && (
                 <section>
                   <div className="section-title">
-                    <h2>خبرهای بیشتر</h2>
-                    <span>{day ? dateLabels(day).fa : "به‌ترتیب زمان انتشار"}</span>
+                    <h2>{metroEvents.length?"خبرها و رویدادهای مترو ونکوور":"خبرهای بیشتر"}</h2>
+                    <span>{metroEvents.length?"رویدادهای پیش رو":day ? dateLabels(day).fa : "به‌ترتیب زمان انتشار"}</span>
                   </div>
                   <div className="news-grid">
+                    {metroEvents.map(e=><MetroEventStory key={"catalog-"+e.id} e={e}/>)}
                     {news.slice(4).map((a) => (
                       <Story
                         key={a.id}

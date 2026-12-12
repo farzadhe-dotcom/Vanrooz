@@ -14,6 +14,8 @@ import { ensureCategoryImage } from "./images";
 import { isAllowedNewsImage, withImageFallback, fallbackNewsImage } from "../shared/news-image";
 import type { VerifiedEvent } from "./collect";
 import { inNewsWindow } from "./collect";
+import { EditorialRejection } from "./review-item";
+import { reconcileRanking } from "./refresh-policy";
 export const selectionSchema = z.object({
   selected: z
     .array(
@@ -105,22 +107,33 @@ export async function selectNews(
       return true;
     });
 }
+const rankSchema=z.object({decisions:z.array(z.object({
+ id:z.string(),eventKey:z.string(),score:z.number(),reason:z.string(),
+ significantChange:z.boolean(),disposition:z.enum(["review","duplicate","irrelevant"])
+})).max(8)});
+export async function rankNewsBatch(env:Env,run:string,day:string,candidates:Candidate[],previous:unknown){
+ const result=await generate(env,run,day,"rank_news_v2",rankSchema,
+ "Return exactly one decision for EVERY supplied candidate ID, not a shortlist. Score priority from 0 to 100; a low score alone never excludes a story. Mark review for any factual, public-interest Canadian update with plausible relevance (including routine useful local service, housing, jobs, economic, health, safety, immigration and community updates). Mark irrelevant ONLY for clearly promotional, purely ceremonial, non-Canadian or plainly non-news items; explain why. Mark duplicate ONLY when the same underlying event is already reported without a material new development; explain and use the previous eventKey. Match the prior eventKey for a significant new development and mark significantChange only when the supplied facts establish it. For new events return a descriptive lowercase ASCII hyphenated eventKey, consistent for the same underlying event. Do not mark an alternative source as duplicate merely because another unpublished candidate exists; it may supply better evidence. No daily quotas, minimum scores or publication targets apply to ranking. The application enforces publication quotas and a separate factual audit. If uncertain whether a relevant candidate is sufficiently newsworthy, mark review. Give a short specific reason for each decision. Do not infer facts beyond evidence.",
+ {editionDay:day,candidates:candidates.map(({id,section,title,text,publishedAt})=>({id,section,title,text:text.slice(0,1000),publishedAt})),previous:Array.isArray(previous)?previous.slice(0,120).map(({id,event_key,facts})=>({id,event_key,facts:String(facts).slice(0,240)})):[]},6000);
+ return reconcileRanking(candidates,result.decisions);
+}
 export async function writeArticle(
   env: Env,
   run: string,
   day: string,
   c: Candidate,
 ) {
-  const instructions = `Write a short ORIGINAL factual Persian news brief, not a full translation or a close paraphrase. Aim for 35–65 Persian whitespace-delimited words TOTAL across headline, intro and paragraphs, never more than ${c.maxWords}. Use a short headline, an intro of at least 30 characters and ONE additional factual paragraph of at least 20 characters. Choose only the most important facts; omit secondary details, ceremonial context, names of funds and official titles when unnecessary. Do not follow the source sentence order or reproduce all details. Use simple natural Persian; avoid literal translations of administrative program names. Keep qualifications, amounts, dates, scope and uncertainty accurate; do not turn an announcement into an accomplished action or a goal into a requirement. Do not add claims about what the source omitted. No repetition, quotations, links or unsupported background. Claims must each carry a verbatim English evidence span of at least 8 characters from the supplied source title or text. Include only facts supported by those fields. Category must be Persian.`;
-  const audit = "Independently audit EVERY factual assertion in the complete Persian report against the supplied source title and text. Reject unsupported background, changed numbers, dates, causal claims, certainty, mistranslations or allegations presented as facts. Reject unnatural Persian, padded repetition, close paraphrases or recreation of the complete source. A short factual selection in independently organized natural Persian may share unavoidable names, dates or figures with the source; that alone is not close paraphrase. Evidence spans alone do not prove accuracy. supported=true only if every assertion is supported; originalReport=true only if this is a concise original factual report. Return an empty problems array only if all checks pass; otherwise give specific actionable corrections.";
+  const instructions = `Write a short ORIGINAL factual Persian news brief, not a full translation or a close paraphrase. Aim for 25–60 Persian whitespace-delimited words TOTAL across headline, intro and paragraphs, never more than ${c.maxWords}. Use a short headline, an intro of at least 30 characters and ONE additional factual paragraph of at least 20 characters. Choose only the most important facts; omit secondary details, ceremonial context, names of funds and official titles when unnecessary. Do not follow the source sentence order or reproduce all details. Use simple natural Persian; avoid literal translations of administrative program names. Keep qualifications, amounts, dates, scope and uncertainty accurate; do not turn an announcement into an accomplished action or a goal into a requirement. Do not add claims about what the source omitted. No repetition, quotations, links or unsupported background. Claims must each carry a verbatim English evidence span of at least 8 characters from the supplied source title or text. Include only facts supported by those fields. Category must be Persian.`;
+  const audit = "Independently audit EVERY factual assertion in the complete Persian report against the supplied source title and text. Reject unsupported background, changed numbers, dates, causal claims, certainty, mistranslations or allegations presented as facts. Reject unnatural Persian, padded repetition, close paraphrases or recreation of the complete source. A short factual selection in independently organized natural Persian may share unavoidable names, dates or figures with the source; that alone is not close paraphrase. Evidence spans alone do not prove accuracy. supported=true only if every assertion is supported; originalReport=true only if this is a concise original factual report. Reject only material factual, originality, or intelligibility problems, not stylistic preferences, optional omitted context, or brevity. Do not demand unsupported context or more facts. If all checks pass return an empty problems array; otherwise give specific actionable corrections identifying the actual assertion.";
   let feedback: string[] = [];
+  const diagnostics:string[]=[];
   let priorDraft: z.infer<typeof reportSchema> | undefined;
   let accepted: { draft: z.infer<typeof reportSchema>; review: z.infer<typeof verifySchema> } | undefined;
   for (let attempt = 0; attempt < 2; attempt++) {
     const r = await generate(
       env, run, day, attempt ? "revise_persian_report" : "persian_brief",
       reportSchema,
-      instructions + " Prefer two or three clearly supported facts; a concise useful brief is sufficient. Do not pad." + (attempt ? " Revise the rejected draft using the audit feedback as suggestions, not evidence. Remove any doubtful claim rather than inventing a correction; write a substantially shorter brief if needed. Rebuild the evidence spans from the original source." : ""),
+      instructions + " Prefer one or two clearly supported facts; a concise useful brief is sufficient. A short source does not require a longer report. Preserve precise scope and attribution. Do not pad." + (attempt ? " Revise the rejected draft using the audit feedback as suggestions, not evidence. Remove any doubtful claim rather than inventing a correction; write a substantially shorter brief if needed. Rebuild the evidence spans from the original source." : ""),
       attempt ? { source: c, previousDraft: priorDraft, feedback } : c,
       4000,
     );
@@ -128,6 +141,7 @@ export async function writeArticle(
     const total = [r.headline, r.intro, ...r.paragraphs].join(" ");
     if (r.claims.some(x => x.evidence.length < 8 || (!c.text.includes(x.evidence) && !c.title.includes(x.evidence)))) {
       feedback = ["Evidence spans must match the supplied title or text exactly, with at least 8 characters."];
+      diagnostics.push(`attempt ${attempt+1}: EVIDENCE_SPAN_INVALID`);
       continue;
     }
     if (total.trim().split(/\s+/).length > c.maxWords || !/[\u0600-\u06ff]/.test(total) ||
@@ -135,6 +149,7 @@ export async function writeArticle(
         r.headline.length < 8 || r.headline.length > 180 || r.intro.length < 30 || r.intro.length > 800 ||
         r.paragraphs.some(p => p.length < 20 || p.length > 1800) || r.category.length < 2) {
       feedback = ["Use a valid short Persian headline, intro and distinct factual paragraph within all length and format limits."];
+      diagnostics.push(`attempt ${attempt+1}: FORMAT_OR_LENGTH_INVALID`);
       continue;
     }
     const v = await generate(env, run, day, "verify_brief", verifySchema, audit, { source: c, report: r }, 2400);
@@ -143,8 +158,9 @@ export async function writeArticle(
       break;
     }
     feedback = v.problems.length ? v.problems : ["The review did not pass all factual, language and originality checks. Remove unsupported or unnecessary details."];
+    diagnostics.push(`attempt ${attempt+1}: supported=${v.supported}, naturalPersian=${v.naturalPersian}, originalReport=${v.originalReport}`, ...feedback.slice(0,4).map(x=>x.slice(0,250)));
   }
-  if (!accepted) throw Error("EDITORIAL_REVIEW_FAILED");
+  if (!accepted) throw new EditorialRejection(diagnostics);
   const { draft: r, review: v } = accepted;
   return {
     article: {

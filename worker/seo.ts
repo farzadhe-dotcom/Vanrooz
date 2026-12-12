@@ -1,14 +1,18 @@
 import {db,type Env} from "./db";
 import {attachStoryImages} from "./story-images";
 import {editionSchema} from "../shared/schema";
-import {catalogItem} from "../shared/city-events";
+import {catalogItem,type CatalogItem} from "../shared/city-events";
+import {metroEventCards,metroEventPath,showsMetroEvents} from "../shared/metro-event-news";
+import {validRegion} from "../shared/regions";
+import {validTopic} from "../shared/topics";
 import {localDay,validDay,shiftDay} from "../shared/date";
 import {SITE_ORIGIN,SITE_DESCRIPTION,articlePath,validArticleId} from "../shared/site-pages";
-import {renderDocument,articleBody,homeBody,eventBody,infoBody,sitemapXml,sitemapIndex,robotsTxt,type MetaData} from "./seo-html";
+import {renderDocument,articleBody,homeBody,eventBody,catalogEventBody,infoBody,sitemapXml,sitemapIndex,robotsTxt,type MetaData} from "./seo-html";
 const xml=(s:string)=>new Response(s,{headers:{"Content-Type":"application/xml; charset=utf-8","Cache-Control":"public, max-age=300","X-Content-Type-Options":"nosniff"}});
 const htmlHeaders={"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"strict-origin-when-cross-origin"};
 const asDay=(v:string|null)=>v&&validDay(v)?v:"";
 const readEditions=async(env:Env,day:string)=>{const rows=await db<{day:string;payload:unknown}[]>(env,"editions?"+(day?"day=eq."+day:"day=lte."+localDay()+"&order=day.desc&limit=10")+"&select=day,payload",{},false);return (await attachStoryImages(env,rows.map(r=>r.payload))).map(v=>editionSchema.parse(v));};
+async function readCatalog(env:Env):Promise<CatalogItem[]>{const rows=await db<{payload:unknown}[]>(env,"city_event_catalog?status=eq.verified&last_day=gte."+localDay()+"&select=payload&order=last_day.asc&limit=200",{},false);return rows.flatMap(r=>{const v=catalogItem.safeParse(r.payload);return v.success?[v.data]:[]});}
 async function page(env:Env,body:string,metadata:MetaData,opts:Parameters<typeof renderDocument>[3]={},status=200){
  const asset=await env.ASSETS.fetch(new Request("https://assets.local/",{headers:{Accept:"text/html"}}));
  if(!asset.ok)throw Error("SSR_SHELL_MISSING");
@@ -63,15 +67,20 @@ export async function seoResponse(request:Request,env:Env):Promise<Response|null
   // Preserve the legacy event reader; the independent city guide has server HTML.
   if(url.searchParams.has("event"))return null;
   if(url.searchParams.get("topic")==="events"){
-   const rows=await db<{payload:unknown}[]>(env,"city_event_catalog?status=eq.verified&last_day=gte."+localDay()+"&select=payload&order=last_day.asc&limit=200",{},false);
-   const items=rows.flatMap(r=>{const v=catalogItem.safeParse(r.payload);return v.success?[v.data]:[]});
+   const items=await readCatalog(env);
+   const eventId=url.searchParams.get("catalogEvent");
+   if(eventId!==null){
+    const e=metroEventCards(items,"vancouver","all","").find(e=>e.id===eventId);
+    if(!e)return notFound(env);
+    return page(env,catalogEventBody(e),{title:e.title,description:e.description,path:metroEventPath(e.id)});
+   }
    return page(env,eventBody(items,url),{title:"رویدادهای مترو ونکوور",description:"رویدادهای ایرانی، کنسرت و برنامه‌های شهری مترو ونکوور.",path:"/?topic=events"},{client:true});
   }
   const day=asDay(url.searchParams.get("date"));
-  const [editions,calendar]=await Promise.all([readEditions(env,day),db<{day:string}[]>(env,"editions?day=lte."+localDay()+"&select=day&order=day.desc&limit=10",{},false)]);
+  const [editions,calendar,catalog]=await Promise.all([readEditions(env,day),db<{day:string}[]>(env,"editions?day=lte."+localDay()+"&select=day&order=day.desc&limit=10",{},false),showsMetroEvents(validRegion(url.searchParams.get("city")),validTopic(url.searchParams.get("topic")),day)?readCatalog(env).catch(()=>[]):Promise.resolve([])]);
   const dates=calendar.map(r=>r.day);
   const layout=["magazine","editorial","briefing"].includes(url.searchParams.get("layout")||"")?url.searchParams.get("layout")!:"magazine";
-  return page(env,homeBody(editions,dates,url),{title:"اخبار کانادا به فارسی",description:SITE_DESCRIPTION,path:day?"/?date="+day:"/",noindex:!!url.searchParams.get("layout")},{client:true,layout,bootstrap:{day,editions,dates,latest:dates[0]||null,status:editions.length?"published":"missing"}});
+  return page(env,homeBody(editions,dates,url,catalog),{title:"اخبار کانادا به فارسی",description:SITE_DESCRIPTION,path:day?"/?date="+day:"/",noindex:!!url.searchParams.get("layout")},{client:true,layout,bootstrap:{day,editions,dates,catalog,latest:dates[0]||null,status:editions.length?"published":"missing"}});
  }
  return null;
 }

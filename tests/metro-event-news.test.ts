@@ -1,0 +1,21 @@
+import {describe,it,expect} from "vitest";
+import {metroEventCards,metroEventPath} from "../shared/metro-event-news";
+import {homeBody,catalogEventBody} from "../worker/seo-html";
+import type {CatalogItem} from "../shared/city-events";
+const now=new Date("2026-12-12T18:00:00Z");
+const event:CatalogItem={id:"test-event",title:"جشن آزمایشی ونکوور",city:"vancouver",area:"downtown",venue:"Test Hall",address:"100 Test Street",category:"music",persian:true,free:false,price:"$20",description:"برنامه آزمایشی برای بررسی نمایش رویداد",sourceUrl:"https://example.com/event",age:"",occurrences:[{start:"2026-12-13T02:00:00Z",end:"2026-12-13T05:00:00Z"}]};
+describe("metro event news",()=>{
+ it("shows unique upcoming catalog events on metro latest/news/culture only, not historical archives or other cities",()=>{
+  expect(metroEventCards([event,event],"vancouver","all","",now)).toHaveLength(1);
+  expect(metroEventCards([event],"vancouver","news","",now)).toHaveLength(1);
+  expect(metroEventCards([event],"vancouver","culture","",now)).toHaveLength(1);
+  expect(metroEventCards([event],"toronto","all","",now)).toHaveLength(0);
+  expect(metroEventCards([event],"vancouver","all","2026-12-10",now)).toHaveLength(0);
+  expect(metroEventCards([event],"vancouver","all","",new Date("2026-12-14T00:00:00Z"))).toHaveLength(0);
+ });
+ it("renders news-style event cards even if no news edition exists, with stable separate detail links",()=>{
+  const html=homeBody([],[],new URL("https://parsivancouver.com/?city=vancouver"),[event],now);
+  expect(html).toContain('class="story metro-event-story"');expect(html).toContain(event.title);expect(html).toContain("catalogEvent=test-event");expect(html).not.toContain("هنوز خبری در این بخش منتشر نشده است");
+  const body=catalogEventBody(metroEventCards([event],"vancouver","all","",now)[0]);expect(body).toContain(event.sourceUrl);expect(body).toContain(event.address);expect(body).toContain(event.price);expect(body).toContain(event.title);expect(metroEventPath(event.id)).toBe("/?topic=events&catalogEvent=test-event");
+ });
+});

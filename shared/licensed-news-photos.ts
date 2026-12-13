@@ -80,6 +80,26 @@ export const licensedNewsPhotos:Record<string,ImageAsset>={
     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
     "related": true,
     "changes": "عکس آرشیوی؛ برش نمایشی متناسب با قاب، بدون دستکاری محتوای عکس"
+  },
+  "2026-09-15-c52ece06d2abba9706": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/6/6a/Saskatchewan_Legislative_Building_-_Regina.jpg",
+    "alt": "عکس آرشیوی ساختمان مجلس ساسکاچوان در رجاینا، ۳ اکتبر ۲۰۲۵؛ نه تصویر گزینش مهاجرت",
+    "creator": "Quintin Soloviev",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Saskatchewan_Legislative_Building_-_Regina.jpg",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "related": true,
+    "changes": "عکس آرشیوی؛ برش نمایشی"
+  },
+  "2026-09-17-c4f927fb7fbbdefda6": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/8/88/Charlottetown_PEI_Province_House.jpg",
+    "alt": "عکس آرشیوی ساختمان Province House در شارلوت‌تاون، ۵ اوت ۲۰۰۵؛ نه تصویر گزینش مهاجرت",
+    "creator": "Aconcagua",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Charlottetown_PEI_Province_House.jpg",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "related": true,
+    "changes": "عکس آرشیوی؛ برش نمایشی"
   }
 };
 export const reviewedPhotoUrls=new Set(Object.values(licensedNewsPhotos).map(x=>x.url));

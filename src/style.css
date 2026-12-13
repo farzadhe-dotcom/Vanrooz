@@ -847,3 +847,6 @@ header{position:relative}.site-menu{position:absolute;top:50%;inset-inline-start
 
 /* Event images: existing card layout with an accessible photo credit below the image. */
 .catalog-event>.photo{width:100%;margin:0 0 4px;align-self:stretch;min-width:0;flex:none}.catalog-event>.photo>img{display:block;width:100%;aspect-ratio:16/9;height:auto;object-fit:cover;border-radius:2px}.catalog-event>.photo figcaption,.metro-event-story .photo figcaption{font-size:10px;line-height:1.6;overflow-wrap:anywhere;color:#666;padding:5px 0;background:transparent}.catalog-event>.photo figcaption a,.metro-event-story .photo figcaption a{text-decoration:underline}.catalog-event>.photo figcaption{direction:rtl}
+
+/* Greater Toronto is a child of Ontario in the region selector. */
+.region-menu a.region-child{margin-inline-start:14px;padding-inline-start:15px;border-inline-start:2px solid var(--line);font-size:13px}.region-menu a.region-child[aria-current=page]{border-inline-start-color:var(--red)}

@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import "@fontsource-variable/vazirmatn";
 import "./style.css";
 import CityEvents from "./CityEvents";
-import {browseRegion,browsePath,provinceOptions,browseMatches} from "../shared/browse";
+import {browseRegion,browsePath,provinceOptions,browseMatches,browseState,type BrowseState} from "../shared/browse";
 import {catalogItem,type CatalogItem} from "../shared/city-events";
 import {showsMetroEvents,metroEventCards,metroEventPath,eventDate,eventPlace,eventType,type MetroEventCard} from "../shared/metro-event-news";
 import {fallbackNewsImage} from "../shared/news-image";
@@ -148,7 +148,7 @@ function EventCard({ e, onOpen }: { e: EventItem; onOpen: () => void }) {
     </article>
   );
 }
-function SiteHeader() { return (      <header>
+function SiteHeader({searchState=browseState(new URL(location.href))}:{searchState?:BrowseState}={}) { const s={...searchState,topic:searchState.topic==="events"?"all" as const:searchState.topic}; return (      <header>
         <div className="masthead">
           <a href={getLayout() ? pageQuery({}) : "/"} className="brand" aria-label="پارسی ونکوور، صفحهٔ اصلی">
             <img className="brand-logo" src="/parsi-logo.webp" alt="Parsi" width="188" height="98" />
@@ -159,7 +159,7 @@ function SiteHeader() { return (      <header>
             کانادا<small>اخبار و زندگی شهری</small>
           </span>
         </div>
-        <details className="site-menu"><summary aria-label="منوی سایت">☰</summary><div className="menu-panel"><a href="/">صفحه اصلی</a><a href="/about">درباره ما</a><a href="/contact">تماس با ما</a><a href="/?archive=1">آرشیو تاریخی</a></div></details>
+        <div className="header-actions"><details className="site-menu"><summary aria-label="منوی سایت">☰</summary><div className="menu-panel"><a href="/">صفحه اصلی</a><a href="/about">درباره ما</a><a href="/contact">تماس با ما</a><a href="/?archive=1">آرشیو تاریخی</a></div></details><details className="site-search"><summary aria-label="جست‌وجوی اخبار"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" focusable="false"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg></summary><div className="header-search-panel"><form className="news-search" method="get" action="/" role="search"><input type="hidden" name="city" value={s.city}/>{s.topic!=="all"&&<input type="hidden" name="topic" value={s.topic}/>}{s.day&&<input type="hidden" name="date" value={s.day}/>}{s.layout&&<input type="hidden" name="layout" value={s.layout}/>}<label className="visually-hidden" htmlFor="news-search">جست‌وجوی اخبار</label><input id="news-search" name="q" type="search" maxLength={160} placeholder="جست‌وجوی اخبار…" defaultValue={s.q}/><button type="submit">جست‌وجو</button>{s.q&&<a className="search-clear" href={browsePath({...s,q:"",page:1})}>پاک کردن</a>}</form></div></details></div>
       </header>); }
 function SiteFooter() { return (      <footer className="site-footer">
         <div className="brand footer-brand"><span className="brand-wordmark">پارسی ونکوور<small dir="ltr">parsivancouver.com</small></span></div>
@@ -265,14 +265,14 @@ function App() {
       <a className="skip" href="#content">
         رفتن به خبرها
       </a>
-      <SiteHeader />
+      <SiteHeader searchState={{...browseState(new URL(location.href)),city,topic:tab,day}} />
       {getLayout() && <aside className="layout-preview" aria-label="انتخاب پیش‌نمایش طراحی">
         <span>پیش‌نمایش طراحی سایت</span>
         {layouts.map(([id, label]) => <a key={id} href={"?layout=" + id + "&date=" + day} aria-current={getLayout() === id ? "page" : undefined}>{label}</a>)}
         <a href={day ? "?date=" + day : "/"}>نسخه اصلی</a>
       </aside>}
       <main>
-        <div className="browse-controls"><div className="region-switch" aria-label="انتخاب منطقه"><a href="/?city=vancouver" aria-current={city==="vancouver"?"page":undefined}>مترو ونکوور</a><details className="region-dropdown" data-active={city!=="vancouver"?"true":undefined}><summary>کل کانادا <span aria-hidden="true">▾</span></summary><div className="region-menu">{provinceOptions.filter(([id])=>id==="all"||mergeNews(feed).some(a=>matchesRegion(a,id))).map(([id,label])=><a key={id} href={browsePath({city:id})}>{label}</a>)}</div></details></div><form className="news-search" method="get" action="/" role="search"><input type="hidden" name="city" value={city}/><label className="visually-hidden" htmlFor="news-search">جست‌وجوی اخبار</label><input id="news-search" name="q" type="search" maxLength={160} placeholder="جست‌وجوی اخبار…"/><button type="submit">جست‌وجو</button></form></div>
+        <div className="browse-controls"><div className="region-switch" aria-label="انتخاب منطقه"><a href="/?city=vancouver" aria-current={city==="vancouver"?"page":undefined}>مترو ونکوور</a><details className="region-dropdown" data-active={city!=="vancouver"?"true":undefined}><summary>کل کانادا <span aria-hidden="true">▾</span></summary><div className="region-menu">{provinceOptions.filter(([id])=>id==="all"||mergeNews(feed).some(a=>matchesRegion(a,id))).map(([id,label])=><a key={id} href={browsePath({city:id})}>{label}</a>)}</div></details></div></div>
         <nav aria-label="بخش‌های خبری"><div role="tablist" className="ssr-topics">{tabs.filter(([id])=>id!=="all").map(([id,label])=><a key={id} id={`tab-${id}`} href={id==="events"?"/?topic=events":browsePath({topic:id,city})} aria-current={tab===id?"page":undefined}>{label}</a>)}</div></nav>
         <div
           id="content"
@@ -398,7 +398,6 @@ function App() {
                   </span>
                   <h1>{tabs.find(([key]) => key === tab)?.[1] || "آخرین مطالب"}</h1>
                 </div>
-                <span className="counts">{tab === "events" ? faNum(events.length) + " رویداد" : faNum(news.length) + " خبر" + (metroEvents.length?" · "+faNum(metroEvents.length)+" رویداد":"")}</span>
               </div>
               {tab !== "events" && !news.length && !metroEvents.length && <div className="empty"><h2>در این بخش هنوز خبری منتشر نشده است</h2><p>خبرهای مرتبط پس از تأیید در اینجا نمایش داده می‌شوند.</p></div>}
               {tab === "all" && ["all","bc","vancouver"].includes(city) && <button className="events-home-link" onClick={()=>{changeFilter("events");window.scrollTo(0,0)}}><span><strong>امشب کجا بریم؟</strong><small>ایونت‌های ایرانی، کنسرت‌ها و تفریحات مترو ونکوور</small></span><span aria-hidden="true">←</span></button>}

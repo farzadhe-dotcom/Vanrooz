@@ -88,7 +88,7 @@ export async function seoResponse(request:Request,env:Env):Promise<Response|null
   const images=new Map(enriched.map(a=>[a.id,a.image]));
   const layout=state.layout||"magazine";
   const canonical=browsePath({...state,layout:"",q:"",...(state.city==="vancouver"&&!day?{city:undefined}:{})});
-  return page(env,homeBody(editions,[],url,catalog,new Date(),images),{title:state.q?"جست‌وجوی اخبار":state.city==="vancouver"?"اخبار مترو ونکوور و بریتیش کلمبیا":"اخبار کانادا به فارسی",description:SITE_DESCRIPTION,path:canonical,noindex:!!state.layout||!!state.q},{layout});
+  return page(env,homeBody(editions,[],url,catalog,new Date(),images),{title:state.q?"جست‌وجوی اخبار":state.city==="vancouver"?"اخبار مترو ونکوور و بریتیش کلمبیا":"اخبار کانادا به فارسی",description:SITE_DESCRIPTION,path:canonical,noindex:!!state.layout||!!state.q},{layout,searchState:state});
  }
  return null;
 }

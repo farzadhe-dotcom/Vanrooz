@@ -1,5 +1,6 @@
 import {describe,it,expect} from "vitest";
 import {metroEventCards,metroEventPath} from "../shared/metro-event-news";
+import {eventImage} from "../shared/event-image";
 import {homeBody,catalogEventBody} from "../worker/seo-html";
 import type {CatalogItem} from "../shared/city-events";
 const now=new Date("2026-12-12T18:00:00Z");
@@ -15,7 +16,7 @@ describe("metro event news",()=>{
  });
  it("renders news-style event cards even if no news edition exists, with stable separate detail links",()=>{
   const html=homeBody([],[],new URL("https://parsivancouver.com/?city=vancouver"),[event],now);
-  expect(html).toContain('class="story metro-event-story"');expect(html).toContain(event.title);expect(html).toContain("catalogEvent=test-event");expect(html).not.toContain("هنوز خبری در این بخش منتشر نشده است");
-  const body=catalogEventBody(metroEventCards([event],"vancouver","all","",now)[0]);expect(body).toContain(event.sourceUrl);expect(body).toContain(event.address);expect(body).toContain(event.price);expect(body).toContain(event.title);expect(metroEventPath(event.id)).toBe("/?topic=events&catalogEvent=test-event");
+  expect(html).toContain('class="story metro-event-story"');expect(html).toContain(event.title);expect(html).toContain(eventImage(event).url);expect(html).toContain("catalogEvent=test-event");expect(html).not.toContain("هنوز خبری در این بخش منتشر نشده است");
+  const body=catalogEventBody(metroEventCards([event],"vancouver","all","",now)[0]);expect(body).toContain(event.sourceUrl);expect(body).toContain(event.address);expect(body).toContain(event.price);expect(body).toContain(event.title);expect(body).toContain(eventImage(event).url);expect(metroEventPath(event.id)).toBe("/?topic=events&catalogEvent=test-event");
  });
 });

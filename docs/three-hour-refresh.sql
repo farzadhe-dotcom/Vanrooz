@@ -35,7 +35,7 @@ declare x jsonb; old_payload jsonb; merged_articles jsonb; merged_events jsonb; 
  if jsonb_array_length(merged_articles)>40 or jsonb_array_length(merged_events)>6
  or (select count(*) from jsonb_array_elements(merged_articles) a where a->>'section'='vancouver')>20
  or (select count(*) from jsonb_array_elements(merged_articles) a where a->>'section'<>'vancouver')>20
- or exists(select 1 from jsonb_array_elements(merged_articles) a group by a->>'section' having count(*)>case a->>'section' when 'vancouver' then 20 when 'canada' then 8 when 'toronto' then 8 else 5 end)
+ or exists(select 1 from jsonb_array_elements(merged_articles) a group by a->>'section' having count(*)>case a->>'section' when 'vancouver' then 20 when 'canada' then 20 when 'toronto' then 8 else 5 end)
  or exists(select 1 from jsonb_array_elements(merged_articles) a where a->>'section' is null or a->>'section' not in ('canada','vancouver','toronto','calgary','ottawa','montreal','edmonton'))
  or (select count(distinct a->>'id') from jsonb_array_elements(merged_articles) a)<>jsonb_array_length(merged_articles)
  then raise exception 'QUOTA_OR_DUPLICATE'; end if;

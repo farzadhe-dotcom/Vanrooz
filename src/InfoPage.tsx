@@ -9,7 +9,7 @@ export function infoPagePath():Page|null{
 export function InfoLinks({className}:{className:string}){
  const current=infoPagePath();
  return <div className={className} role="navigation" aria-label="درباره رسانه">
-  <a href="/" >صفحه اصلی</a><a href="/about" aria-current={current==="about"?"page":undefined}>درباره ما</a><a href="/contact" aria-current={current==="contact"?"page":undefined}>تماس با ما</a>
+  <a href="/" >صفحه اصلی</a><a href="/about" aria-current={current==="about"?"page":undefined}>درباره ما</a><a href="/contact" aria-current={current==="contact"?"page":undefined}>تماس با ما</a><a href="/?archive=1">آرشیو تاریخی</a>
  </div>;
 }
 function Contact(){

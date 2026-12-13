@@ -272,7 +272,7 @@ function App() {
         <a href={day ? "?date=" + day : "/"}>نسخه اصلی</a>
       </aside>}
       <main>
-        <div className="browse-controls"><div className="region-switch" aria-label="انتخاب منطقه"><a href="/?city=vancouver" aria-current={city==="vancouver"?"page":undefined}>مترو ونکوور</a><details className="region-dropdown" data-active={city!=="vancouver"?"true":undefined}><summary>کل کانادا <span aria-hidden="true">▾</span></summary><div className="region-menu">{provinceOptions.filter(([id])=>id==="all"||mergeNews(feed).some(a=>matchesRegion(a,id))).map(([id,label])=><a key={id} href={browsePath({city:id})}>{label}</a>)}</div></details></div></div>
+        <div className="browse-controls"><div className="region-switch" aria-label="انتخاب منطقه"><a href="/?city=vancouver" aria-current={city==="vancouver"?"page":undefined}>مترو ونکوور</a><details className="region-dropdown" data-active={city!=="vancouver"?"true":undefined}><summary>کل کانادا <span aria-hidden="true">▾</span></summary><div className="region-menu">{provinceOptions.filter(([id])=>id==="all"||mergeNews(feed).some(a=>matchesRegion(a,id))).map(([id,label])=><a key={id} className={id==="toronto"?"region-child":undefined} aria-current={city===id?"page":undefined} href={browsePath({...browseState(new URL(location.href)),city:id,page:1})}>{label}</a>)}</div></details></div></div>
         <nav aria-label="بخش‌های خبری"><div role="tablist" className="ssr-topics">{tabs.filter(([id])=>id!=="all").map(([id,label])=><a key={id} id={`tab-${id}`} href={id==="events"?"/?topic=events":browsePath({topic:id,city})} aria-current={tab===id?"page":undefined}>{label}</a>)}</div></nav>
         <div
           id="content"

@@ -9,6 +9,7 @@ import {
 import { db, rpc, upsert, type Env } from "./db";
 import { refreshSlot, localDay, validDay, shiftDay } from "../shared/date";
 import { sources } from "./sources";
+import {officialSource,officialCandidate} from "./source-policy";
 import { z } from "zod";
 import { generate } from "./ai";
 import { collectNews, collectEvents, type VerifiedEvent } from "./collect";
@@ -61,7 +62,7 @@ export class EditorialTaskWorkflow extends WorkflowEntrypoint<Env, EditorialTask
   private async process(task: EditorialTask, step: WorkflowStep) {
     if (this.env.UPDATES_PAUSED === "true") throw Error("UPDATES_PAUSED");
     if (task.kind === "source") {
-      const source = sources.find(s => s.id === task.sourceId && s.enabled && s.rightsReviewed);
+      const source = sources.find(s => s.id === task.sourceId && officialSource(s));
       if (!source) throw Error("SOURCE_NOT_APPROVED");
       return step.do("collect source", AI_ONCE, async (): Promise<SourceResult> => {
         await upsert(this.env, "sources", { id: source.id, config: source, checked_at: new Date().toISOString() });
@@ -76,7 +77,7 @@ export class EditorialTaskWorkflow extends WorkflowEntrypoint<Env, EditorialTask
         }
       });
     }
-    if (task.kind === "article") return step.do("write and verify article", {...AI_ONCE,timeout:"8 minutes"}, () =>
+    if (task.kind === "article") return step.do("write and verify article", {...AI_ONCE,timeout:"12 minutes"}, () =>
       reviewItem(() => writeArticle(this.env, task.run, task.day, task.candidate)));
     if (task.kind === "event") return step.do("write and verify event", AI_ONCE, () =>
       reviewItem(() => writeEvent(this.env, task.run, task.day, task.event)));
@@ -115,12 +116,12 @@ export class DailyEdition extends WorkflowEntrypoint<Env, { day: string }> {
         events: VerifiedEvent[] = [],
         health: { id: string; ok: boolean; count: number }[] = [];
       for (const source of sources.filter(
-        (s) => s.enabled && s.rightsReviewed,
+        (s) => officialSource(s),
       )) {
         const result = await runTask<SourceResult>(this.env, step, `collect ${source.id}`, {
           kind: "source", run, day, sourceId: source.id, timestamp: event.timestamp.toISOString(),
         });
-        candidates.push(...result.news);
+        candidates.push(...result.news.filter(officialCandidate));
         events.push(...result.events);
         health.push({
           id: source.id,

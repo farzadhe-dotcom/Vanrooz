@@ -4,6 +4,7 @@ import type { Candidate, Source } from "../shared/schema";
 import { safeFetch, approvedUrl } from "./fetch";
 import { hash } from "./db";
 import { classifySection } from "../shared/sections";
+import {officialSource} from "./source-policy";
 export const plain = (s: string) => load(s).text().replace(/\s+/g, " ").trim();
 const arr = (x: any): any[] =>
   x === undefined ? [] : Array.isArray(x) ? x : [x];
@@ -27,12 +28,12 @@ export function parseFeed(
     date: x.pubDate || x.published || x.updated || "",
     text: plain(
       String(
-        x["content:encoded"] ||
+        x.summary?.["#text"] ||
+          x.summary ||
+          x.description ||
+          x["content:encoded"] ||
           x.content?.["#text"] ||
           x.content ||
-          x.description ||
-          x.summary?.["#text"] ||
-          x.summary ||
           "",
       ),
     ),
@@ -43,7 +44,7 @@ export function inNewsWindow(iso: string, now: Date) {
   return Number.isFinite(t) && t <= +now && t >= +now - 72 * 3600000;
 }
 export async function collectNews(s: Source, now: Date): Promise<Candidate[]> {
-  if (!s.enabled || !s.rightsReviewed) return [];
+  if (!officialSource(s)) return [];
   const feed = await safeFetch(s.url, s.hosts);
   const results: Candidate[] = [];
   for (const item of parseFeed(feed.body)
@@ -51,19 +52,10 @@ export async function collectNews(s: Source, now: Date): Promise<Candidate[]> {
     .slice(0, 16)) {
     try {
       const url = approvedUrl(item.url, s.hosts).href;
-      let body = item.text;
-      if (!s.feedOnly) {
-        const page = await safeFetch(url, s.hosts);
-        if (!page.type.includes("html")) continue;
-        const $ = load(page.body);
-        $("script,style,nav,footer,header,form,aside").remove();
-        body = $(s.selector || "article .entry-content,article,main")
-          .first().text().replace(/\s+/g, " ").trim();
-        if (body.length < 120) body = item.text;
-      }
-      if (body.length < 120) continue;
-      // Limit source material; never infer full text from a feed summary.
-      const text = body.slice(0, s.feedOnly ? 2400 : 14000),
+      // Only the reviewed official subscription feed, never scrape linked news pages.
+      const body = item.text;
+      if (body.length < 80) continue;
+      const text = body.slice(0, 2400),
         id = await hash(url),
         contentHash = await hash(text);
       results.push({

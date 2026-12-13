@@ -334,7 +334,7 @@ function App() {
                 </div>
                 {a.olderReason && <p className="notice">{a.olderReason}</p>}
                 <footer className="article-source">
-                  منبع: {a.sourceUrl ? <a href={a.sourceUrl} target="_blank" rel="noopener noreferrer">{a.sourceName} — متن اصلی</a> : a.sourceName}
+                  منبع: {a.sourceUrl ? <a href={a.sourceUrl} target="_blank" rel="noopener noreferrer">{a.sourceName} — متن اصلی</a> : a.sourceName}{a.sourceAuthor&&<><br/>نویسنده منبع: {a.sourceAuthor}</>}{a.primarySourceUrl&&a.primarySourceName&&<><br/>منبع اصلی تأیید: <a href={a.primarySourceUrl} target="_blank" rel="noopener noreferrer">{a.primarySourceName}</a></>}
                   <br />
                   انتشار اصلی:{" "}
                   {dateLabels(localDay(new Date(a.publishedAt))).fa}

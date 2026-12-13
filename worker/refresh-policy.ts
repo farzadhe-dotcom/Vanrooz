@@ -1,6 +1,6 @@
 import type { Candidate } from "../shared/schema";
 export type RejectedCandidate={id:string;hash?:string;code:string;detail?:string[];policy?:string};
-export const editorialPolicyVersion="queue-v2";
+export const editorialPolicyVersion="official-v3";
 export type RankDecision={id:string;eventKey:string;score:number;reason:string;significantChange:boolean;disposition:"review"|"duplicate"|"irrelevant"};
 // Never treat an omitted or invalid answer as an editorial rejection.
 export function reconcileRanking(candidates:Pick<Candidate,"id">[],decisions:RankDecision[]){

@@ -16,6 +16,7 @@ import type { VerifiedEvent } from "./collect";
 import { inNewsWindow } from "./collect";
 import { EditorialRejection } from "./review-item";
 import { reconcileRanking } from "./refresh-policy";
+import {officialCandidate} from "./source-policy";
 export const selectionSchema = z.object({
   selected: z
     .array(
@@ -123,17 +124,18 @@ export async function writeArticle(
   day: string,
   c: Candidate,
 ) {
-  const instructions = `Write a short ORIGINAL factual Persian news brief, not a full translation or a close paraphrase. Aim for 25–60 Persian whitespace-delimited words TOTAL across headline, intro and paragraphs, never more than ${c.maxWords}. Use a short headline, an intro of at least 30 characters and ONE additional factual paragraph of at least 20 characters. Choose only the most important facts; omit secondary details, ceremonial context, names of funds and official titles when unnecessary. Do not follow the source sentence order or reproduce all details. Use simple natural Persian; avoid literal translations of administrative program names. Keep qualifications, amounts, dates, scope and uncertainty accurate; do not turn an announcement into an accomplished action or a goal into a requirement. Do not add claims about what the source omitted. No repetition, quotations, links or unsupported background. Claims must each carry a verbatim English evidence span of at least 8 characters from the supplied source title or text. Include only facts supported by those fields. Category must be Persian.`;
-  const audit = "Independently audit EVERY factual assertion in the complete Persian report against the supplied source title and text. Reject unsupported background, changed numbers, dates, causal claims, certainty, mistranslations or allegations presented as facts. Reject unnatural Persian, padded repetition, close paraphrases or recreation of the complete source. A short factual selection in independently organized natural Persian may share unavoidable names, dates or figures with the source; that alone is not close paraphrase. Evidence spans alone do not prove accuracy. supported=true only if every assertion is supported; originalReport=true only if this is a concise original factual report. Reject only material factual, originality, or intelligibility problems, not stylistic preferences, optional omitted context, or brevity. Do not demand unsupported context or more facts. If all checks pass return an empty problems array; otherwise give specific actionable corrections identifying the actual assertion.";
+  if(!officialCandidate(c))throw Error("SOURCE_NOT_APPROVED");
+  const instructions = `Write a short ORIGINAL factual Persian news brief, not a full translation or a close paraphrase. Aim for 20–55 Persian whitespace-delimited words TOTAL across headline, intro and paragraphs, never more than ${c.maxWords}. Use a short headline, an intro of at least 30 characters and ONE additional factual paragraph of at least 20 characters. Choose only the most important facts; omit secondary details, ceremonial context, names of funds and official titles when unnecessary. Do not follow the source sentence order or reproduce all details. Use simple natural Persian; avoid literal translations of administrative program names. Keep qualifications, amounts, dates, scope and uncertainty accurate; do not turn an announcement into an accomplished action or a goal into a requirement. Do not add claims about what the source omitted. No repetition, quotations, links or unsupported background. Claims must each carry a verbatim English evidence span of at least 8 characters from the supplied source title or text. Include only facts supported by those fields. Category must be Persian.`;
+  const audit = "Independently audit EVERY factual assertion in the complete Persian report against the supplied source title and text. Reject unsupported background, changed numbers, dates, causal claims, certainty, mistranslations or allegations presented as facts. Reject materially unintelligible Persian, padded repetition, close paraphrases or recreation of the complete source. Do not reject clear Persian merely for awkward word choice; identify the material problem. A short official factual notice can report a single key fact in a new structure with attribution; shared factual information is not itself copied expression. A short factual selection in independently organized natural Persian may share unavoidable names, dates or figures with the source; that alone is not close paraphrase. Evidence spans alone do not prove accuracy. supported=true only if every assertion is supported; originalReport=true only if this is a concise original factual report. Reject only material factual, originality, or intelligibility problems, not stylistic preferences, optional omitted context, or brevity. Do not demand unsupported context or more facts. If all checks pass return an empty problems array; otherwise give specific actionable corrections identifying the actual assertion.";
   let feedback: string[] = [];
   const diagnostics:string[]=[];
   let priorDraft: z.infer<typeof reportSchema> | undefined;
   let accepted: { draft: z.infer<typeof reportSchema>; review: z.infer<typeof verifySchema> } | undefined;
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (let attempt = 0; attempt < 3; attempt++) {
     const r = await generate(
       env, run, day, attempt ? "revise_persian_report" : "persian_brief",
       reportSchema,
-      instructions + " Prefer one or two clearly supported facts; a concise useful brief is sufficient. A short source does not require a longer report. Preserve precise scope and attribution. Do not pad." + (attempt ? " Revise the rejected draft using the audit feedback as suggestions, not evidence. Remove any doubtful claim rather than inventing a correction; write a substantially shorter brief if needed. Rebuild the evidence spans from the original source." : ""),
+      instructions + " Prefer one or two clearly supported facts; a concise useful brief is sufficient. A short source does not require a longer report. Preserve precise scope and attribution. Do not pad." + (attempt ? " Revise the rejected draft using the audit feedback as suggestions, not evidence. On the final attempt, select only the essential verified fact, use simple Persian, and remove secondary details; never invent content to fill format. Remove any doubtful claim rather than inventing a correction; write a substantially shorter brief if needed. Rebuild the evidence spans from the original source." : ""),
       attempt ? { source: c, previousDraft: priorDraft, feedback } : c,
       4000,
     );
@@ -171,6 +173,7 @@ export async function writeArticle(
       intro: r.intro,
       paragraphs: r.paragraphs,
       publishedAt: c.publishedAt,
+      publicationMode: "official-auto" as const,
       sourceName: c.sourceName,
       sourceUrl: c.url,
       olderReason:

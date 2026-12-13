@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import "@fontsource-variable/vazirmatn";
 import "./style.css";
 import CityEvents from "./CityEvents";
+import {browseRegion,browsePath,provinceOptions,browseMatches} from "../shared/browse";
 import {catalogItem,type CatalogItem} from "../shared/city-events";
 import {showsMetroEvents,metroEventCards,metroEventPath,eventDate,eventPlace,eventType,type MetroEventCard} from "../shared/metro-event-news";
 import {fallbackNewsImage} from "../shared/news-image";
@@ -158,7 +159,7 @@ function SiteHeader() { return (      <header>
             کانادا<small>اخبار و زندگی شهری</small>
           </span>
         </div>
-        <InfoLinks className="header-info-links" />
+        <details className="site-menu"><summary aria-label="منوی سایت">☰</summary><div className="menu-panel"><a href="/">صفحه اصلی</a><a href="/about">درباره ما</a><a href="/contact">تماس با ما</a><a href="/?archive=1">آرشیو تاریخی</a></div></details>
       </header>); }
 function SiteFooter() { return (      <footer className="site-footer">
         <div className="brand footer-brand"><span className="brand-wordmark">پارسی ونکوور<small dir="ltr">parsivancouver.com</small></span></div>
@@ -178,7 +179,7 @@ function App() {
       return q && validDay(q) ? q : "";
     }),
     [tab, setTab] = useState<Topic>(() => validTopic(new URLSearchParams(location.search).get("topic"))),
-    [city, setCity] = useState(() => validCity(new URLSearchParams(location.search).get("city"))),
+    [city, setCity] = useState(() => {const q=new URLSearchParams(location.search);return browseRegion(q.get("city"),q.get("date")||"");}),
     [edition, setEdition] = useState<Edition | null>(initialNews?.editions[0]||null),
     [feed, setFeed] = useState<Edition[]>(initialNews?.editions||[]),
     [dates, setDates] = useState<string[]>(initialNews?.dates||[]),
@@ -194,7 +195,7 @@ function App() {
     const f = () => {
       const q = new URLSearchParams(location.search);
       setTab(validTopic(q.get("topic")));
-      setCity(validCity(q.get("city")));
+      setCity(browseRegion(q.get("city"),q.get("date")||""));
       const requested = q.get("date");
       setDay(requested && validDay(requested) ? requested : "");
       const a = q.get("article"),
@@ -231,7 +232,7 @@ function App() {
   const showCatalog=showsMetroEvents(city,tab,day);
   useEffect(()=>{if(!showCatalog)return;const ctrl=new AbortController();fetch("/api/city-events",{signal:ctrl.signal}).then(async r=>{if(!r.ok)throw Error();return r.json()}).then(d=>{const raw=(d as {events:unknown[]}).events;setCatalog(raw.flatMap(x=>{const v=catalogItem.safeParse(x);return v.success?[v.data]:[]}));setCatalogNow(new Date());}).catch(()=>{});const timer=setInterval(()=>setCatalogNow(new Date()),60000);return()=>{ctrl.abort();clearInterval(timer)}},[showCatalog]);
   function filterQuery(d: string, t: Topic = tab, c = city) {
-    return { ...(d ? {date:d} : {}), ...(t !== "all" ? {topic:t} : {}), ...(c !== "all" ? {city:c} : {}) };
+    return { ...(d ? {date:d} : {}), ...(t !== "all" ? {topic:t} : {}), city:c };
   }
   function changeFilter(t: Topic, c = city) {
     const selectedCity = t === "events" ? "all" : c;
@@ -256,7 +257,7 @@ function App() {
       detail?.type === "event"
         ? feed.flatMap((d) => d.events).find((e) => e.id === detail.id)
         : null;
-  const news = mergeNews(feed).filter((a) => matchesRegion(a, city) && matchesTopic(a, tab));
+  const news = mergeNews(feed).filter((a) => browseMatches(a, city) && matchesTopic(a, tab));
   const metroEvents=metroEventCards(catalog,city,tab,day,catalogNow);
   const events = feed.flatMap(d=>d.events).filter((e,i,all)=>all.findIndex(x=>x.id===e.id)===i && (day || occurrenceStatus(e.occurrences)!=="finished"));
   return (
@@ -271,57 +272,12 @@ function App() {
         <a href={day ? "?date=" + day : "/"}>نسخه اصلی</a>
       </aside>}
       <main>
-        <div className="archive-bar">
-          <label htmlFor="archive-date">آرشیو اخبار</label>
-          <select id="archive-date" value={day} onChange={(e) => choose(e.target.value)}>
-            <option value="">آخرین مطالب</option>
-            {day && !dates.includes(day) && <option value={day}>{dateLabels(day).fa}</option>}
-            {dates.map((d) => <option key={d} value={d}>{dateLabels(d).fa} — {dateLabels(d).en}</option>)}
-          </select>
-          {day && <button className="archive-reset" onClick={() => choose("")}>بازگشت به آخرین مطالب</button>}
-        </div>
-        <nav aria-label="بخش‌های خبری">
-          <div role="tablist" aria-label="دسته‌بندی">
-            {tabs.map(([key, label]) => (
-              <button
-                role="tab"
-                key={key}
-                aria-selected={tab === key}
-                id={`tab-${key}`}
-                aria-controls="content"
-                onClick={() => {
-                  changeFilter(key);
-                }}
-                onKeyDown={(x) => {
-                  if (x.key === "ArrowLeft" || x.key === "ArrowRight") {
-                    x.preventDefault();
-                    const i = tabs.findIndex((t) => t[0] === tab),
-                      n = (i + (x.key === "ArrowLeft" ? 1 : -1) + tabs.length) % tabs.length;
-                    changeFilter(tabs[n][0]);
-                    document.getElementById(`tab-${tabs[n][0]}`)?.focus();
-                  }
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <span className="update">
-            {edition
-              ? `آخرین به‌روزرسانی ${dateLabels(localDay(new Date(edition.publishedAt))).fa}`
-              : "نسخهٔ روزانه"}
-          </span>
-        </nav>
-        <div className="city-filter" aria-label="فیلتر منطقه">
-          <span>انتخاب منطقه</span>
-          <div className="city-options">
-            {cities.map(([key,label])=><button key={key} disabled={tab==="events"} aria-pressed={city===key} onClick={()=>changeFilter(tab,key)}>{label}</button>)}
-          </div>
-        </div>
+        <div className="browse-controls"><div className="region-switch" aria-label="انتخاب منطقه"><a href="/?city=vancouver" aria-current={city==="vancouver"?"page":undefined}>مترو ونکوور</a><details className="region-dropdown" data-active={city!=="vancouver"?"true":undefined}><summary>کل کانادا <span aria-hidden="true">▾</span></summary><div className="region-menu">{provinceOptions.filter(([id])=>id==="all"||mergeNews(feed).some(a=>matchesRegion(a,id))).map(([id,label])=><a key={id} href={browsePath({city:id})}>{label}</a>)}</div></details></div><form className="news-search" method="get" action="/" role="search"><input type="hidden" name="city" value={city}/><label className="visually-hidden" htmlFor="news-search">جست‌وجوی اخبار</label><input id="news-search" name="q" type="search" maxLength={160} placeholder="جست‌وجوی اخبار…"/><button type="submit">جست‌وجو</button></form></div>
+        <nav aria-label="بخش‌های خبری"><div role="tablist" className="ssr-topics">{tabs.filter(([id])=>id!=="all").map(([id,label])=><a key={id} id={`tab-${id}`} href={id==="events"?"/?topic=events":browsePath({topic:id,city})} aria-current={tab===id?"page":undefined}>{label}</a>)}</div></nav>
         <div
           id="content"
           role="tabpanel"
-          aria-labelledby={`tab-${tab}`}
+          aria-label="مطالب و رویدادها"
           aria-live="polite"
         >
           {tab === "events" && !detail ? <CityEvents /> : status === "loading" && !metroEvents.length ? (

@@ -4,14 +4,17 @@ import {editionSchema} from "../shared/schema";
 import {catalogItem,type CatalogItem} from "../shared/city-events";
 import {metroEventCards,metroEventPath,showsMetroEvents} from "../shared/metro-event-news";
 import {validRegion} from "../shared/regions";
+import {browseState,browseResults,browsePath} from "../shared/browse";
 import {validTopic} from "../shared/topics";
 import {localDay,validDay,shiftDay} from "../shared/date";
 import {SITE_ORIGIN,SITE_DESCRIPTION,articlePath,validArticleId} from "../shared/site-pages";
-import {renderDocument,articleBody,homeBody,eventBody,catalogEventBody,infoBody,sitemapXml,sitemapIndex,robotsTxt,type MetaData} from "./seo-html";
+import {renderDocument,articleBody,homeBody,eventBody,catalogEventBody,infoBody,archiveBody,sitemapXml,sitemapIndex,robotsTxt,type MetaData} from "./seo-html";
 const xml=(s:string)=>new Response(s,{headers:{"Content-Type":"application/xml; charset=utf-8","Cache-Control":"public, max-age=300","X-Content-Type-Options":"nosniff"}});
 const htmlHeaders={"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"strict-origin-when-cross-origin"};
 const asDay=(v:string|null)=>v&&validDay(v)?v:"";
 const readEditions=async(env:Env,day:string)=>{const rows=await db<{day:string;payload:unknown}[]>(env,"editions?"+(day?"day=eq."+day:"day=lte."+localDay()+"&order=day.desc&limit=10")+"&select=day,payload",{},false);return (await attachStoryImages(env,rows.map(r=>r.payload))).map(v=>editionSchema.parse(v));};
+async function readBrowseEditions(env:Env,day:string){const out=[];let before="";for(;;){const rows=await db<{day:string;payload:unknown}[]>(env,"editions?select=day,payload&day="+(day?"eq."+day:"lte."+localDay())+(before?"&day=lt."+before:"")+"&order=day.desc&limit=50",{},false);for(const row of rows){const e=editionSchema.safeParse(row.payload);if(e.success)out.push(e.data);}if(day||rows.length<50)break;before=rows[rows.length-1].day;}return out;}
+async function readArchiveDates(env:Env){const out:string[]=[];let before="";for(;;){const rows=await db<{day:string}[]>(env,"editions?select=day&day=lte."+localDay()+(before?"&day=lt."+before:"")+"&order=day.desc&limit=500",{},false);out.push(...rows.map(r=>r.day));if(rows.length<500)break;before=rows[rows.length-1].day;}return out;}
 async function readCatalog(env:Env):Promise<CatalogItem[]>{const rows=await db<{payload:unknown}[]>(env,"city_event_catalog?status=eq.verified&last_day=gte."+localDay()+"&select=payload&order=last_day.asc&limit=200",{},false);return rows.flatMap(r=>{const v=catalogItem.safeParse(r.payload);return v.success?[v.data]:[]});}
 async function page(env:Env,body:string,metadata:MetaData,opts:Parameters<typeof renderDocument>[3]={},status=200){
  const asset=await env.ASSETS.fetch(new Request("https://assets.local/",{headers:{Accept:"text/html"}}));
@@ -33,7 +36,7 @@ export async function seoResponse(request:Request,env:Env):Promise<Response|null
   }
   return xml(sitemapIndex(["/sitemap-pages.xml",...[...months].map(m=>"/sitemap-"+m+".xml")]));
  }
- if(path==="/sitemap-pages.xml")return xml(sitemapXml([{path:"/"},{path:"/about"},{path:"/contact"},{path:"/?topic=events"}]));
+ if(path==="/sitemap-pages.xml")return xml(sitemapXml([{path:"/"},{path:"/?city=all"},{path:"/about"},{path:"/contact"},{path:"/?topic=events"},{path:"/?archive=1"}]));
  const month=/^\/sitemap-(\d{4}-\d{2})\.xml$/.exec(path)?.[1];
  if(month){
   const first=month+"-01";
@@ -64,6 +67,7 @@ export async function seoResponse(request:Request,env:Env):Promise<Response|null
  }
  if(path==="/"||path==="/index.html"){
   if(path==="/index.html")return Response.redirect(SITE_ORIGIN+"/"+url.search,301);
+  if(url.searchParams.get("archive")==="1")return page(env,archiveBody(await readArchiveDates(env)),{title:"آرشیو تاریخی",description:"همه نسخه‌های منتشرشده پارسی ونکوور",path:"/?archive=1"});
   // Preserve the legacy event reader; the independent city guide has server HTML.
   if(url.searchParams.has("event"))return null;
   if(url.searchParams.get("topic")==="events"){
@@ -76,11 +80,15 @@ export async function seoResponse(request:Request,env:Env):Promise<Response|null
    }
    return page(env,eventBody(items,url),{title:"رویدادهای مترو ونکوور",description:"رویدادهای ایرانی، کنسرت و برنامه‌های شهری مترو ونکوور.",path:"/?topic=events"},{client:true});
   }
-  const day=asDay(url.searchParams.get("date"));
-  const [editions,calendar,catalog]=await Promise.all([readEditions(env,day),db<{day:string}[]>(env,"editions?day=lte."+localDay()+"&select=day&order=day.desc&limit=10",{},false),showsMetroEvents(validRegion(url.searchParams.get("city")),validTopic(url.searchParams.get("topic")),day)?readCatalog(env).catch(()=>[]):Promise.resolve([])]);
-  const dates=calendar.map(r=>r.day);
-  const layout=["magazine","editorial","briefing"].includes(url.searchParams.get("layout")||"")?url.searchParams.get("layout")!:"magazine";
-  return page(env,homeBody(editions,dates,url,catalog),{title:"اخبار کانادا به فارسی",description:SITE_DESCRIPTION,path:day?"/?date="+day:"/",noindex:!!url.searchParams.get("layout")},{client:true,layout,bootstrap:{day,editions,dates,catalog,latest:dates[0]||null,status:editions.length?"published":"missing"}});
+  const state=browseState(url),day=state.day;
+  const [editions,catalog]=await Promise.all([readBrowseEditions(env,day),showsMetroEvents(state.city,state.topic,day)?readCatalog(env).catch(()=>[]):Promise.resolve([])]);
+  const results=browseResults(editions,state),ids=new Set(results.news.map(a=>a.id));
+  const visible=editions.flatMap(e=>{const articles=e.articles.filter(a=>ids.has(a.id));return articles.length?[{...e,articles}]:[];});
+  const enriched=(await attachStoryImages(env,visible)).flatMap(v=>{const e=editionSchema.safeParse(v);return e.success?e.data.articles:[]});
+  const images=new Map(enriched.map(a=>[a.id,a.image]));
+  const layout=state.layout||"magazine";
+  const canonical=browsePath({...state,layout:"",q:"",...(state.city==="vancouver"&&!day?{city:undefined}:{})});
+  return page(env,homeBody(editions,[],url,catalog,new Date(),images),{title:state.q?"جست‌وجوی اخبار":state.city==="vancouver"?"اخبار مترو ونکوور و بریتیش کلمبیا":"اخبار کانادا به فارسی",description:SITE_DESCRIPTION,path:canonical,noindex:!!state.layout||!!state.q},{layout});
  }
  return null;
 }

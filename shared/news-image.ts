@@ -1,6 +1,7 @@
 import type { ImageAsset } from "./schema";
 import {reviewedPhotoUrls} from "./licensed-news-photos";
 import {editorialIllustrationUrls} from "./editorial-illustrations";
+import {eventPhotoUrls} from "./event-photos";
 // Fixed first-party editorial artwork, not a photograph of a news event.
 export const fallbackImageUrl = "https://parsivancouver.com/photos/news-brief.svg";
 export const fallbackNewsImage: ImageAsset = {
@@ -11,7 +12,7 @@ export const fallbackNewsImage: ImageAsset = {
 };
 export function isFallbackImage(image: ImageAsset) { return image.url === fallbackImageUrl; }
 export function isAllowedNewsImage(url: string) {
-  if (url === fallbackImageUrl || reviewedPhotoUrls.has(url) || editorialIllustrationUrls.has(url)) return true;
+  if (url === fallbackImageUrl || reviewedPhotoUrls.has(url) || editorialIllustrationUrls.has(url) || eventPhotoUrls.has(url)) return true;
   let u:URL;try{u=new URL(url)}catch{return false;}
   return u.protocol === "https:" && u.hostname === "zgmglflafmihbvxsgheg.supabase.co" &&
     u.pathname.startsWith("/storage/v1/object/public/vanrooz-images/");

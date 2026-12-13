@@ -6,7 +6,7 @@ import CityEvents from "./CityEvents";
 import {browseRegion,browsePath,provinceOptions,browseMatches,browseState,type BrowseState} from "../shared/browse";
 import {catalogItem,type CatalogItem} from "../shared/city-events";
 import {showsMetroEvents,metroEventCards,metroEventPath,eventDate,eventPlace,eventType,type MetroEventCard} from "../shared/metro-event-news";
-import {fallbackNewsImage} from "../shared/news-image";
+import {eventImage} from "../shared/event-image";
 import {articlePath,INSTAGRAM_URL,INSTAGRAM_HANDLE} from "../shared/site-pages";
 import { InfoPage, InfoLinks, infoPagePath } from "./InfoPage";
 import {
@@ -114,7 +114,7 @@ function Story({
     </article>
   );
 }
-function MetroEventStory({e}:{e:MetroEventCard}) {return <article className="story metro-event-story"><Photo image={fallbackNewsImage}/><div className="story-copy"><div className="meta"><span>رویداد · {eventType(e)}</span><time dateTime={e.slots[0].start}>{eventDate(e.slots[0].start)}</time></div><h2><a href={metroEventPath(e.id)}>{e.title}</a></h2><p>{e.description}</p><span className="source">{eventPlace(e)}{e.price?" · "+e.price:""}</span></div></article>;}
+function MetroEventStory({e}:{e:MetroEventCard}) {return <article className="story metro-event-story"><Photo image={eventImage(e)} showCredits/><div className="story-copy"><div className="meta"><span>رویداد · {eventType(e)}</span><time dateTime={e.slots[0].start}>{eventDate(e.slots[0].start)}</time></div><h2><a href={metroEventPath(e.id)}>{e.title}</a></h2><p>{e.description}</p><span className="source">{eventPlace(e)}{e.price?" · "+e.price:""}</span></div></article>;}
 function EventCard({ e, onOpen }: { e: EventItem; onOpen: () => void }) {
   const status = occurrenceStatus(e.occurrences);
   return (

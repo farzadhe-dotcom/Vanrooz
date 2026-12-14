@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { sections, editionLimit, type Section } from "./sections";
+import { sections, type Section } from "./sections";
 export const imageSchema = z.object({
   url: z
     .string()
@@ -66,7 +66,7 @@ export const editionSchema = z.object({
   updatedAt: z.string().datetime({ offset: true }).optional(),
   publishedAt: z.string().datetime({ offset: true }),
   note: z.string(),
-  articles: z.array(articleSchema).min(1).max(editionLimit),
+  articles: z.array(articleSchema).min(1),
   events: z.array(eventSchema).max(6),
 });
 export type Article = z.infer<typeof articleSchema>;

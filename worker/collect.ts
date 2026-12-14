@@ -45,7 +45,15 @@ export function inNewsWindow(iso: string, now: Date) {
 }
 export async function collectNews(s: Source, now: Date): Promise<Candidate[]> {
   if (!officialSource(s)) return [];
-  const feed = await safeFetch(s.url, s.hosts);
+  // One bounded retry for transient connection/server errors; never bypass 403 or rate limits.
+  const retrieve=()=>safeFetch(s.url,s.hosts);
+  let feed:Awaited<ReturnType<typeof safeFetch>>;
+  try{feed=await retrieve();}catch(error){
+    const message=error instanceof Error?error.message:"";
+    if(!s.id.startsWith("rcmp-")||!(/^(SOURCE_HTTP_5\d\d|EMPTY_SOURCE)$/.test(message)||error instanceof TypeError||(error instanceof Error&&["TimeoutError","AbortError"].includes(error.name))))throw error;
+    feed=await retrieve();
+  }
+  if(!/<(?:rss|feed)(?:\s|>)/i.test(feed.body))throw Error("SOURCE_NOT_XML_FEED");
   const results: Candidate[] = [];
   for (const item of parseFeed(feed.body)
     .filter((i) => inNewsWindow(i.date, now))

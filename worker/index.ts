@@ -21,8 +21,8 @@ import {
 } from "./editor";
 import {editionSchema,type Candidate,type Article,type EventItem} from "../shared/schema";
 import { reviewItem } from "./review-item";
-import { distinctCandidates, rejectedUnchanged, isItemFailure, reviewBatches, editorialPolicyVersion, type RejectedCandidate } from "./refresh-policy";
-import { sections, editionLimit, withinDailyQuotas } from "../shared/sections";
+import { distinctCandidates, rejectedUnchanged, isItemFailure, reviewBatches, prioritizeCandidates, editorialPolicyVersion, type RejectedCandidate } from "./refresh-policy";
+import { sections } from "../shared/sections";
 import { runTask, taskErrorCode, type EditorialTask } from "./tasks";
 const RETRY = {
   retries: {
@@ -36,7 +36,7 @@ const AI_ONCE = {
   retries: { limit: 0, delay: "1 second" as const },
   timeout: "5 minutes" as const,
 };
-type SourceResult = { ok: boolean; news: Candidate[]; events: VerifiedEvent[] };
+type SourceResult = { ok: boolean; news: Candidate[]; events: VerifiedEvent[]; errorCode?:string };
 export class EditorialTaskWorkflow extends WorkflowEntrypoint<Env, EditorialTask> {
   async run(event: WorkflowEvent<EditorialTask>, step: WorkflowStep) {
     const task = event.payload;
@@ -72,8 +72,8 @@ export class EditorialTaskWorkflow extends WorkflowEntrypoint<Env, EditorialTask
             news: source.kind === "rss" ? await collectNews(source, new Date(task.timestamp)) : [],
             events: source.kind === "events" ? await collectEvents(source, new Date(task.timestamp)) : [],
           };
-        } catch {
-          return { ok: false, news: [], events: [] };
+        } catch (error) {
+          return { ok: false, news: [], events: [], errorCode:taskErrorCode(error) };
         }
       });
     }
@@ -114,7 +114,7 @@ export class DailyEdition extends WorkflowEntrypoint<Env, { day: string }> {
       });
       const candidates: Candidate[] = [],
         events: VerifiedEvent[] = [],
-        health: { id: string; ok: boolean; count: number }[] = [];
+        health: { id: string; ok: boolean; count: number; errorCode?:string }[] = [];
       for (const source of sources.filter(
         (s) => officialSource(s),
       )) {
@@ -127,6 +127,7 @@ export class DailyEdition extends WorkflowEntrypoint<Env, { day: string }> {
           id: source.id,
           ok: result.ok,
           count: result.news.length + result.events.length,
+          ...(result.errorCode?{errorCode:result.errorCode}:{}),
         });
       }
       if (!candidates.length) {if(!health.some(h=>h.ok))throw Error("NO_REACHABLE_SOURCES");return {published:false,checked:await finish({sources:health,collected:0,selected:0,reason:"no_candidates"})};}
@@ -141,16 +142,14 @@ export class DailyEdition extends WorkflowEntrypoint<Env, { day: string }> {
       const activeRejects=earlierRejects.filter(r=>r.policy===editorialPolicyVersion);
       const prefiltered:{id:string;title:string;code:string}[]=[];
       const eligible=uniqueCandidates.filter(c=>{
-        const code=already.some(a=>a.id===`${day}-${c.id.slice(0,18)}`||a.sourceUrl===c.url)?"ALREADY_PUBLISHED_TODAY":previous.some(p=>p.id===c.id&&p.hash===c.hash)?"ALREADY_PROCESSED":rejectedUnchanged(c,activeRejects)?"UNCHANGED_REJECTION":!withinDailyQuotas([...already,c])?"QUOTA_FILLED":"";
+        const code=already.some(a=>a.id===`${day}-${c.id.slice(0,18)}`||a.sourceUrl===c.url)?"ALREADY_PUBLISHED_TODAY":previous.some(p=>p.id===c.id&&p.hash===c.hash)?"ALREADY_PROCESSED":rejectedUnchanged(c,activeRejects)?"UNCHANGED_REJECTION":"";
         if(code)prefiltered.push({id:c.id,title:c.title.slice(0,220),code});
         return !code;
       }).sort((a,b)=>Date.parse(b.publishedAt)-Date.parse(a.publishedAt));
-      const collectionMetrics={sources:health,collected:candidates.length,unique:uniqueCandidates.length,eligible:eligible.length,prefiltered,quotaPolicy:"shared-other-20",policy:editorialPolicyVersion};
-      // All eligible items enter the queue. Interleave metro and other regions.
-      const metro=eligible.filter(c=>c.section==="vancouver"),other=eligible.filter(c=>c.section!=="vancouver");
-      const fresh:Candidate[]=[];
-      for(let i=0;i<Math.max(metro.length,other.length);i++){if(metro[i])fresh.push(metro[i]);if(other[i])fresh.push(other[i]);}
-      if (!fresh.length) return {published:false,checked:await finish({...collectionMetrics,selected:0,attempted:0,rejected:[],excluded:[],unreviewed:0,reason:prefiltered.some(x=>x.code==="QUOTA_FILLED")?"quota_filled":"no_eligible_news"})};
+      const collectionMetrics={sources:health,collected:candidates.length,unique:uniqueCandidates.length,eligible:eligible.length,prefiltered,quotaPolicy:"no-daily-cap-bounded-review",policy:editorialPolicyVersion};
+      // Keep the workload bounded per run, not by already published daily totals.
+      const fresh=prioritizeCandidates(eligible);
+      if (!fresh.length) return {published:false,checked:await finish({...collectionMetrics,selected:0,attempted:0,rejected:[],excluded:[],unreviewed:0,reason:"no_eligible_news"})};
       await step.do("record collection metrics", RETRY, () => db(this.env,`runs?id=eq.${encodeURIComponent(run)}`,{method:"PATCH",body:JSON.stringify({metrics:{...collectionMetrics,selected:0}})}));
       const news: Article[] = [], evidence: unknown[] = [], processed: any[] = [];
       const rejected: RejectedCandidate[] = [];
@@ -159,11 +158,7 @@ export class DailyEdition extends WorkflowEntrypoint<Env, { day: string }> {
       let attempted=0,stopCode:string|undefined,queueLimit:string|undefined;
       const batches=reviewBatches(fresh);
       for(let batchIndex=0;batchIndex<batches.length&&!stopCode&&!queueLimit;batchIndex++){
-        const pool=batches[batchIndex].filter(c=>{
-          if(withinDailyQuotas([...already,...news,c]))return true;
-          decided.add(c.id);excluded.push({id:c.id,code:"QUOTA_FILLED",reason:"Regional quota filled before batch"});
-          return false;
-        });
+        const pool=batches[batchIndex];
         if(!pool.length)continue;
         let remaining=pool;
         // Retry omitted IDs once, never silently classify a missing response as low quality.
@@ -176,7 +171,6 @@ export class DailyEdition extends WorkflowEntrypoint<Env, { day: string }> {
           for(const selection of ranked.ranked){
             if(decided.has(selection.id))continue;
             const c=remaining.find(x=>x.id===selection.id)!;
-            if(!withinDailyQuotas([...already,...news,c])){decided.add(c.id);excluded.push({id:c.id,code:"QUOTA_FILLED",reason:"Regional quota filled"});continue;}
             if(selection.disposition!=="review"){
               decided.add(c.id);
               excluded.push({id:c.id,code:selection.disposition==="duplicate"?"DUPLICATE_EVENT":"NOT_NEWS",reason:selection.reason.slice(0,300)});
@@ -268,9 +262,7 @@ export class DailyEdition extends WorkflowEntrypoint<Env, { day: string }> {
       }
       } catch(error){stopCode=taskErrorCode(error);}
       const note = [
-        already.length+news.length < editionLimit
-          ? "فقط گزارش‌های مرتبط و تأییدشده منتشر شده‌اند؛ تعداد خبرها ممکن است در هر بخش متفاوت باشد."
-          : "",
+        "فقط گزارش‌های مرتبط و تأییدشده منتشر شده‌اند؛ تعداد خبرها ممکن است در هر بخش متفاوت باشد.",
         publishedEvents.length < 3
           ? "رویدادهای کمتری با زمان و جزئیات قابل تأیید در دسترس بود."
           : "",

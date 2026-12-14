@@ -28,6 +28,7 @@
   "triggers": { "crons": ["0 * * * *", "*/15 * * * *"] },
   "observability": { "enabled": true },
   "vars": {
+    "CONTACT_EMAIL": "info@parsivancouver.com",
     "UPDATES_PAUSED": "false",
     "SUPABASE_URL": "https://zgmglflafmihbvxsgheg.supabase.co",
     "OPENAI_MODEL": "gpt-6-luna",

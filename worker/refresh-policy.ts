@@ -23,3 +23,14 @@ export function distinctCandidates(candidates:Candidate[]){
  }
  return [...byTitle.values()];
 }
+
+// Metro first, then BC, while guaranteeing regular opportunities for other regions.
+export function prioritizeCandidates(items:Candidate[]):Candidate[]{
+ const metro:Candidate[]=[],bc:Candidate[]=[],other:Candidate[]=[];
+ for(const item of [...items].sort((a,b)=>Date.parse(b.publishedAt)-Date.parse(a.publishedAt)||a.id.localeCompare(b.id))){
+  if(item.section==="vancouver")metro.push(item);
+  else if(["bc-government","federal-bc","federal-pacific-economic"].includes(item.sourceId)||/\b(?:british columbia|victoria|kelowna|nanaimo|abbotsford|chilliwack|kamloops|prince george|okanagan)\b/i.test(item.title))bc.push(item);
+  else other.push(item);
+ }
+ const ordered:Candidate[]=[];for(let i=0;i<Math.max(metro.length,bc.length,other.length);i++){if(metro[i])ordered.push(metro[i]);if(bc[i])ordered.push(bc[i]);if(other[i])ordered.push(other[i]);}return ordered;
+}

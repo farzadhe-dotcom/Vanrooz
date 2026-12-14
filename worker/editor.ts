@@ -7,7 +7,7 @@ import type {
   Edition,
 } from "../shared/schema";
 import { editionSchema } from "../shared/schema";
-import { editionLimit, metroLimit, otherLimit, sectionLimit, withinDailyQuotas, type Section } from "../shared/sections";
+import { editionLimit, metroLimit, otherLimit, sectionLimit, type Section } from "../shared/sections";
 import { generate } from "./ai";
 import { db, type Env } from "./db";
 import { ensureCategoryImage } from "./images";
@@ -114,7 +114,7 @@ const rankSchema=z.object({decisions:z.array(z.object({
 })).max(8)});
 export async function rankNewsBatch(env:Env,run:string,day:string,candidates:Candidate[],previous:unknown){
  const result=await generate(env,run,day,"rank_news_v2",rankSchema,
- "Return exactly one decision for EVERY supplied candidate ID, not a shortlist. Score priority from 0 to 100; a low score alone never excludes a story. Mark review for any factual, public-interest Canadian update with plausible relevance (including routine useful local service, housing, jobs, economic, health, safety, immigration and community updates). Mark irrelevant ONLY for clearly promotional, purely ceremonial, non-Canadian or plainly non-news items; explain why. Mark duplicate ONLY when the same underlying event is already reported without a material new development; explain and use the previous eventKey. Match the prior eventKey for a significant new development and mark significantChange only when the supplied facts establish it. For new events return a descriptive lowercase ASCII hyphenated eventKey, consistent for the same underlying event. Do not mark an alternative source as duplicate merely because another unpublished candidate exists; it may supply better evidence. No daily quotas, minimum scores or publication targets apply to ranking. The application enforces publication quotas and a separate factual audit. If uncertain whether a relevant candidate is sufficiently newsworthy, mark review. Give a short specific reason for each decision. Do not infer facts beyond evidence.",
+ "Return exactly one decision for EVERY supplied candidate ID, not a shortlist. Score priority from 0 to 100; a low score alone never excludes a story. Mark review for any factual, public-interest Canadian update with plausible relevance (including routine useful local service, housing, jobs, economic, health, safety, immigration and community updates). Mark irrelevant ONLY for clearly promotional, purely ceremonial, non-Canadian or plainly non-news items; explain why. Mark duplicate ONLY when the same underlying event is already reported without a material new development; explain and use the previous eventKey. Match the prior eventKey for a significant new development and mark significantChange only when the supplied facts establish it. For new events return a descriptive lowercase ASCII hyphenated eventKey, consistent for the same underlying event. Do not mark an alternative source as duplicate merely because another unpublished candidate exists; it may supply better evidence. No daily quotas, minimum scores or publication targets apply to ranking. The application enforces bounded per-run work and a separate factual audit, not daily publication quotas. If uncertain whether a relevant candidate is sufficiently newsworthy, mark review. Give a short specific reason for each decision. Do not infer facts beyond evidence.",
  {editionDay:day,candidates:candidates.map(({id,section,title,text,publishedAt})=>({id,section,title,text:text.slice(0,1000),publishedAt})),previous:Array.isArray(previous)?previous.slice(0,120).map(({id,event_key,facts})=>({id,event_key,facts:String(facts).slice(0,240)})):[]},6000);
  return reconcileRanking(candidates,result.decisions);
 }
@@ -239,8 +239,6 @@ export function validateEdition(value: unknown, now: Date): Edition {
   const e = editionSchema.parse(value);
   const ids = [...e.articles, ...e.events].map((x) => x.id);
   if (new Set(ids).size !== ids.length) throw Error("DUPLICATE_ID");
-  if (!withinDailyQuotas(e.articles))
-    throw Error("QUOTA_EXCEEDED");
   for (const a of e.articles) {
     if (!inNewsWindow(a.publishedAt, now)) throw Error("NEWS_DATE_INVALID");
     if (+now - Date.parse(a.publishedAt) > 86400000 && !a.olderReason)

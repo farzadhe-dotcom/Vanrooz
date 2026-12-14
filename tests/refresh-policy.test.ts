@@ -1,5 +1,5 @@
 import {describe,it,expect} from "vitest";
-import {distinctCandidates,rejectedUnchanged,isItemFailure,reconcileRanking,reviewBatches} from "../worker/refresh-policy";
+import {distinctCandidates,rejectedUnchanged,isItemFailure,reconcileRanking,reviewBatches,prioritizeCandidates} from "../worker/refresh-policy";
 import type {Candidate} from "../shared/schema";
 const c=(id:string,title:string,text:string,hash="hash"):Candidate=>({id,title,text,hash,sourceId:"a",sourceName:"a",url:"https://example.com/"+id,publishedAt:"2026-12-11T00:00:00Z",section:"canada",maxWords:100,imageKey:"canada"});
 describe("resilient refresh",()=>{
@@ -14,3 +14,5 @@ describe("complete editorial queue",()=>{
  it("identifies missing or invalid classifications for retry instead of silently excluding them",()=>{const r=reconcileRanking([{id:"a"},{id:"b"},{id:"c"}],[decision("a","duplicate"),{...decision("b"),eventKey:""} ,decision("unknown")]);expect(r.ranked.map(x=>x.id)).toEqual(["a"]);expect(r.missing).toEqual(["b","c"])});
  it("places every eligible candidate in a bounded batch",()=>expect(reviewBatches(Array.from({length:25},(_,i)=>i)).map(x=>x.length)).toEqual([8,8,8,1]));
 });
+
+it("prioritizes metro and BC while keeping all national candidates",()=>{const national=Array.from({length:45},(_,i)=>c("n"+i,"National "+i,"facts"));const local={...c("local","Burnaby update","facts"),section:"vancouver" as const};const bc={...c("bc","BC update","facts"),sourceId:"bc-government"};const result=prioritizeCandidates([...national,bc,local]);expect(result.slice(0,3).map(x=>x.id)).toEqual(["local","bc","n0"]);expect(result).toHaveLength(47);});

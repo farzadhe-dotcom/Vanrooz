@@ -5,6 +5,7 @@ import {catalogItem,type CatalogItem} from "../shared/city-events";
 import {metroEventCards,metroEventPath,showsMetroEvents} from "../shared/metro-event-news";
 import {validRegion} from "../shared/regions";
 import {browseState,browseResults,browsePath} from "../shared/browse";
+import {editorialHome,isEditorialHome,navigationAvailability} from "../shared/newsroom-home";
 import {validTopic} from "../shared/topics";
 import {localDay,validDay,shiftDay} from "../shared/date";
 import {SITE_ORIGIN,SITE_DESCRIPTION,articlePath,validArticleId} from "../shared/site-pages";
@@ -19,7 +20,8 @@ async function readCatalog(env:Env):Promise<CatalogItem[]>{const rows=await db<{
 async function page(env:Env,body:string,metadata:MetaData,opts:Parameters<typeof renderDocument>[3]={},status=200){
  const asset=await env.ASSETS.fetch(new Request("https://assets.local/",{headers:{Accept:"text/html"}}));
  if(!asset.ok)throw Error("SSR_SHELL_MISSING");
- return new Response(renderDocument(await asset.text(),body,metadata,opts),{status,headers:htmlHeaders});
+ const navigation=opts.legacyEvents?undefined:opts.navigation||navigationAvailability(await readBrowseEditions(env,"").catch(()=>[]),await readCatalog(env).catch(()=>[]));
+ return new Response(renderDocument(await asset.text(),body,metadata,{...opts,navigation}),{status,headers:htmlHeaders});
 }
 const notFound=(env:Env)=>page(env,'<div class="empty"><h1>این صفحه پیدا نشد</h1><a href="/">بازگشت به صفحه اصلی</a></div>',{title:"صفحه پیدا نشد",description:"این مطلب در دسترس نیست.",path:"/",noindex:true},{},404);
 export async function seoResponse(request:Request,env:Env):Promise<Response|null>{
@@ -36,7 +38,7 @@ export async function seoResponse(request:Request,env:Env):Promise<Response|null
   }
   return xml(sitemapIndex(["/sitemap-pages.xml",...[...months].map(m=>"/sitemap-"+m+".xml")]));
  }
- if(path==="/sitemap-pages.xml")return xml(sitemapXml([{path:"/"},{path:"/?city=all"},{path:"/about"},{path:"/contact"},{path:"/?topic=events"},{path:"/?archive=1"}]));
+ if(path==="/sitemap-pages.xml")return xml(sitemapXml([{path:"/"},{path:"/?city=all"},{path:"/?topic=news"},{path:"/about"},{path:"/contact"},{path:"/?topic=events"},{path:"/?archive=1"}]));
  const month=/^\/sitemap-(\d{4}-\d{2})\.xml$/.exec(path)?.[1];
  if(month){
   const first=month+"-01";
@@ -76,19 +78,21 @@ export async function seoResponse(request:Request,env:Env):Promise<Response|null
    if(eventId!==null){
     const e=metroEventCards(items,"vancouver","all","").find(e=>e.id===eventId);
     if(!e)return notFound(env);
-    return page(env,catalogEventBody(e),{title:e.title,description:e.description,path:metroEventPath(e.id)});
+    return page(env,catalogEventBody(e),{title:e.title,description:e.description,path:metroEventPath(e.id)},{legacyEvents:true});
    }
-   return page(env,eventBody(items,url),{title:"رویدادهای مترو ونکوور",description:"رویدادهای ایرانی، کنسرت و برنامه‌های شهری مترو ونکوور.",path:"/?topic=events"},{client:true});
+   return page(env,eventBody(items,url),{title:"رویدادهای مترو ونکوور",description:"رویدادهای ایرانی، کنسرت و برنامه‌های شهری مترو ونکوور.",path:"/?topic=events"},{client:true,legacyEvents:true});
   }
   const state=browseState(url),day=state.day;
-  const [editions,catalog]=await Promise.all([readBrowseEditions(env,day),showsMetroEvents(state.city,state.topic,day)?readCatalog(env).catch(()=>[]):Promise.resolve([])]);
-  const results=browseResults(editions,state),ids=new Set(results.news.map(a=>a.id));
+  const [allEditions,allCatalog]=await Promise.all([readBrowseEditions(env,""),readCatalog(env).catch(()=>[])]);
+  const editions=day?allEditions.filter(e=>e.date===day):allEditions,catalog=allCatalog;
+  const navigation=navigationAvailability(allEditions,allCatalog);
+  const results=browseResults(editions,state),ids=new Set(isEditorialHome(url)?editorialHome(editions,catalog).ids:results.news.map(a=>a.id));
   const visible=editions.flatMap(e=>{const articles=e.articles.filter(a=>ids.has(a.id));return articles.length?[{...e,articles}]:[];});
   const enriched=(await attachStoryImages(env,visible)).flatMap(v=>{const e=editionSchema.safeParse(v);return e.success?e.data.articles:[]});
   const images=new Map(enriched.map(a=>[a.id,a.image]));
   const layout=state.layout||"magazine";
-  const canonical=browsePath({...state,layout:"",q:"",...(state.city==="vancouver"&&!day?{city:undefined}:{})});
-  return page(env,homeBody(editions,[],url,catalog,new Date(),images),{title:state.q?"جست‌وجوی اخبار":state.city==="vancouver"?"اخبار مترو ونکوور و بریتیش کلمبیا":"اخبار کانادا به فارسی",description:SITE_DESCRIPTION,path:canonical,noindex:!!state.layout||!!state.q},{layout,searchState:state});
+  const canonical=isEditorialHome(url)?"/":browsePath({...state,layout:"",q:""});
+  return page(env,homeBody(editions,[],url,catalog,new Date(),images,navigation),{title:state.q?"جست‌وجوی اخبار":state.city==="vancouver"?"اخبار مترو ونکوور و بریتیش کلمبیا":"اخبار کانادا به فارسی",description:SITE_DESCRIPTION,path:canonical,noindex:!!state.layout||!!state.q},{layout,searchState:state,navigation});
  }
  return null;
 }

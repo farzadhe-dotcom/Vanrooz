@@ -1,3 +1,4 @@
+import {immigrationGuideGroups,immigrationGuideTitle,immigrationGuideIntro,showImmigrationGuides} from "../shared/immigration-guides";
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/vazirmatn";
@@ -173,6 +174,9 @@ function SiteFooter() { return (      <footer className="site-footer">
       </footer>); }
 function SiteInfo() { return <><a className="skip" href="#content">رفتن به محتوا</a><SiteHeader/><main><InfoPage page={infoPagePath()!}/></main><SiteFooter/></>; }
 const initialNews=(()=>{try{const node=document.getElementById("initial-news");if(!node?.textContent)return null;const data=JSON.parse(node.textContent);return {...data,editions:editionSchema.array().parse(data.editions),catalog:catalogItem.array().parse(data.catalog||[])} as {day:string;editions:Edition[];dates:string[];latest:string|null;status:string;catalog:CatalogItem[]};}catch{return null;}})();
+function ImmigrationGuides() {
+  return <section id="immigration-guides" className="newsroom-section immigration-guides" aria-labelledby="immigration-guide-title"><div className="section-title"><h2 id="immigration-guide-title">{immigrationGuideTitle}</h2></div><p className="guide-intro">{immigrationGuideIntro}</p><div className="guide-groups">{immigrationGuideGroups.map(group=><section key={group.title} className="guide-group"><h3>{group.title}</h3><ul>{group.guides.map(guide=><li key={guide.id}><div>{guide.articlePath?<a href={guide.articlePath}>{guide.title}</a>:<span>{guide.title}</span>}{guide.note&&<small>{guide.note}</small>}</div><a className="guide-source" href={guide.source} target="_blank" rel="noopener noreferrer" aria-label={"منبع رسمی: "+guide.title}>منبع رسمی</a></li>)}</ul></section>)}</div></section>;
+}
 function App() {
   const [day, setDay] = useState(() => {
       const q = new URLSearchParams(location.search).get("date");
@@ -396,7 +400,7 @@ function App() {
                   <span className="eyebrow">
                     {tab === "events" ? "رویدادهای ونکوور" : city === "all" ? "مجله پارسی ونکوور" : regionLabel(city)}
                   </span>
-                  <h1>{tabs.find(([key]) => key === tab)?.[1] || "آخرین مطالب"}</h1>
+                  <h1>{tab==="immigration"?"اخبار مهاجرت":tabs.find(([key]) => key === tab)?.[1] || "آخرین مطالب"}</h1>
                 </div>
               </div>
               {tab !== "events" && !news.length && !metroEvents.length && <div className="empty"><h2>در این بخش هنوز خبری منتشر نشده است</h2><p>خبرهای مرتبط پس از تأیید در اینجا نمایش داده می‌شوند.</p></div>}
@@ -468,6 +472,7 @@ function App() {
               )}
             </>
           )}
+          {!detail&&showImmigrationGuides({...browseState(new URL(location.href)),topic:tab,city,day})&&<ImmigrationGuides/>}
         </div>
       </main>
       <SiteFooter />
@@ -479,3 +484,4 @@ createRoot(document.getElementById("root")!).render(
     {infoPagePath() ? <SiteInfo /> : <App />}
   </React.StrictMode>,
 );
+

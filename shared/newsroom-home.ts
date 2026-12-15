@@ -12,7 +12,7 @@ export const orderedNews=(editions:Edition[])=>mergeNews(editions).sort((a,b)=>D
 export function isEditorialHome(url:URL){return !["topic","city","date","q","page","archive","event","article","catalogEvent"].some(k=>url.searchParams.has(k));}
 export function navigationAvailability(editions:Edition[],catalog:CatalogItem[]=[],now=new Date()):NavAvailability{
  const all=orderedNews(editions),events=metroEventCards(catalog,"vancouver","all","",now);
- return {topics:topics.filter(([id])=>id==="all"||(id==="events"?events.length>0:all.some(a=>matchesTopic(a,id)))).map(([id])=>id),regions:regions.filter(([id])=>id!=="all"&&all.some(a=>browseMatches(a,id))).map(([id])=>id)};
+ return {topics:topics.filter(([id])=>id==="all"||id==="immigration"||(id==="events"?events.length>0:all.some(a=>matchesTopic(a,id)))).map(([id])=>id),regions:regions.filter(([id])=>id!=="all"&&all.some(a=>browseMatches(a,id))).map(([id])=>id)};
 }
 export function topicPath(id:Topic){return id==="all"?"/":browsePath({topic:id});}
 export const topicLabel=(id:Topic)=>topics.find(x=>x[0]===id)![1];
@@ -39,3 +39,4 @@ export function editorialHome(editions:Edition[],catalog:CatalogItem[]=[],now=ne
  const events=metroEventCards(catalog,"vancouver","all","",now).filter(e=>!urls.has(e.sourceUrl.replace(/\/$/,"")));
  return {sections,events,ids:[...seen]};
 }
+

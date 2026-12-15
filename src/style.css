@@ -853,3 +853,19 @@ header{position:relative}.site-menu{position:absolute;top:50%;inset-inline-start
 
 /* Newsroom preview: existing masthead, colors and font remain. */
 .newsroom-nav{margin:8px 0 18px!important;min-width:0}.newsroom-nav .ssr-topics{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:flex-start;width:100%;min-width:0;max-width:100%;gap:clamp(9px,2vw,24px)!important;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;-webkit-overflow-scrolling:touch}.newsroom-nav .ssr-topics>a{flex:0 0 auto;white-space:nowrap}.newsroom-nav .ssr-topics a{padding:13px 3px 11px;min-height:44px;white-space:nowrap}.newsroom-section{margin:0 0 32px;min-width:0}.newsroom-section .section-title{border-top:2px solid #404244;padding-top:10px;margin-bottom:12px}.newsroom-section .section-title h2{font-size:clamp(19px,3vw,25px);line-height:1.6}.section-more{color:var(--red);font-size:13px;font-weight:700;white-space:nowrap}.newsroom-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 25px}.newsroom-cards .compact,.newsroom-list .compact{padding:12px 0}.newsroom-list{max-width:940px;margin:auto}.newsroom-list .compact .photo{width:clamp(100px,19vw,180px)}.newsroom-cards .compact .story-copy,.newsroom-list .compact .story-copy{min-width:0}.article-tags{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.article-tags a{background:#f9e5e7;padding:5px 10px;color:var(--red);font-size:12px;border-radius:4px}.menu-group-label{font-size:12px;color:var(--muted);font-weight:800;border-top:1px solid var(--line);margin:5px 0 0;padding:8px 12px 2px}.menu-panel:has(.menu-group-label){max-height:min(75vh,560px);overflow:auto}.menu-panel a.region-child{margin-inline-start:16px;border-inline-start:2px solid var(--line)}@media(max-width:700px){.newsroom-nav .ssr-topics a{font-size:13px;padding-inline:3px}.newsroom-cards{grid-template-columns:1fr}.newsroom-section .top-stories{margin-bottom:12px}.newsroom-section{margin-bottom:24px}.newsroom-cards .compact,.newsroom-list .compact{gap:12px}.newsroom-cards .compact .photo,.newsroom-list .compact .photo{width:96px}.newsroom-cards .compact h2,.newsroom-list .compact h2{font-size:16px;line-height:1.7}.newsroom-cards .compact .meta,.newsroom-list .compact .meta{flex-wrap:wrap;gap:3px}.newsroom-section .section-title{margin-bottom:8px}}
+
+
+/* Evergreen immigration guide outline, separate from date-ordered news. */
+.immigration-guides{margin:32px auto 36px;max-width:940px}
+.immigration-guides .guide-intro{font-size:14px;line-height:1.9;color:var(--muted);margin:0 0 18px}
+.guide-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.guide-group{min-width:0;background:#fff;border:1px solid var(--line);border-radius:4px;padding:14px 16px}
+.guide-group h3{font-size:16px;line-height:1.7;margin:0 0 5px;color:#404244;border-bottom:2px solid var(--red);padding-bottom:8px}
+.guide-group ul{list-style:none;margin:0;padding:0}
+.guide-group li{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px;font-weight:650;line-height:1.75}
+.guide-group li:last-child{border-bottom:0;padding-bottom:2px}
+.guide-group li>div{min-width:0;overflow-wrap:anywhere}
+.guide-group li small{display:block;font-size:12px;font-weight:400;color:var(--muted);margin-top:2px}
+.guide-group .guide-source{color:var(--red);font-size:11px;font-weight:500;white-space:nowrap;flex:none;text-decoration:underline;text-underline-offset:3px}
+.guide-group li>div>a{color:var(--red);text-decoration:underline}
+@media(max-width:700px){.guide-groups{grid-template-columns:1fr;gap:12px}.guide-group{padding:12px}.immigration-guides{margin-top:26px}.guide-group li{gap:8px}}

@@ -3,11 +3,13 @@ import {editionSchema,imageSchema,type Edition,type ImageAsset} from "../shared/
 import {mergeNews} from "../shared/feed";
 import {generatedImage,imageObjectKey,needsStoryImage,storyAssetId,storyImagePrompt,STORY_IMAGE_MODEL,IMAGE_DAILY_LIMIT,IMAGE_BATCH_LIMIT,isAIImage} from "../shared/story-image";
 import {localDay} from "../shared/date";
+import {stockNewsPhoto} from "../shared/stock-news-photos";
 type AssetRow={id:string;metadata:unknown};
 const inQuery=(ids:string[])=>ids.map(encodeURIComponent).join(",");
 async function assets(env:Env,ids:string[]):Promise<AssetRow[]> {
  if(!ids.length)return [];
- return db<AssetRow[]>(env,"image_assets?select=id,metadata&id=in.("+inQuery(ids)+")");
+ const batches=Array.from({length:Math.ceil(ids.length/45)},(_,i)=>ids.slice(i*45,(i+1)*45));
+ return (await Promise.all(batches.map(batch=>db<AssetRow[]>(env,"image_assets?select=id,metadata&id=in.("+inQuery(batch)+")")))).flat();
 }
 async function claim(env:Env,id:string,metadata:unknown) {
  const rows=await db<AssetRow[]>(env,"image_assets",{method:"POST",headers:{Prefer:"resolution=ignore-duplicates,return=representation"},body:JSON.stringify({id,metadata})});
@@ -48,17 +50,29 @@ export async function refreshStoryImages(env:Env,now=new Date()){
   }catch{console.error("STORY_IMAGE_FAILED",a.id);}
  }
 }
-// Overlay only validated, fixed-origin image metadata onto the public edition.
-// A DB or AI failure never prevents returning the original published stories.
+// Prefer the article's existing photo, then its own validated generated image.
+// Always use a locally hosted, licensed topical/archival photograph when
+// generation is delayed, its daily budget is exhausted, or asset reads fail.
+// Do not write the stock fallback to the article: future cron runs can still
+// create a dedicated illustration if budget is available.
 export async function attachStoryImages(env:Env,values:unknown[]):Promise<unknown[]>{
+ const parsed=values.map(v=>editionSchema.safeParse(v));
+ const articles=parsed.flatMap(p=>p.success?p.data.articles:[]).filter(needsStoryImage);
+ const allowed=new Set(articles.map(a=>storyAssetId(a.id)));
+ const found=new Map<string,ImageAsset>();
  try{
-  const parsed=values.map(v=>editionSchema.safeParse(v));
-  const editions=parsed.flatMap(x=>x.success?[x.data]:[]);
-  const articles=editions.flatMap(x=>x.articles).filter(needsStoryImage);
-  const allowed=new Set(articles.map(a=>storyAssetId(a.id)));
-  const rows=await assets(env,[...allowed]);
-  const found=new Map<string,ImageAsset>();
-  for(const r of rows){const x=imageSchema.safeParse(r.metadata);if(allowed.has(r.id)&&x.success&&isAIImage(x.data))found.set(r.id,x.data);}
-  return values.map((v,i)=>{const p=parsed[i];if(!p.success)return v;return {...p.data,articles:p.data.articles.map(a=>{const image=found.get(storyAssetId(a.id));return needsStoryImage(a)&&image&&image.url===generatedImage(a.id).url?{...a,image}:a;})};});
- }catch{return values;}
+  for(const r of await assets(env,[...allowed])){
+   const x=imageSchema.safeParse(r.metadata);
+   if(allowed.has(r.id)&&x.success&&isAIImage(x.data))found.set(r.id,x.data);
+  }
+ }catch{console.error("STORY_IMAGE_LOOKUP_FAILED");}
+ return values.map((v,i)=>{
+  const p=parsed[i];
+  if(!p.success)return v;
+  return {...p.data,articles:p.data.articles.map(a=>{
+   if(!needsStoryImage(a))return a;
+   const image=found.get(storyAssetId(a.id));
+   return {...a,image:image&&image.url===generatedImage(a.id).url?image:stockNewsPhoto(a)};
+  })};
+ });
 }

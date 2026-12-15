@@ -869,3 +869,25 @@ header{position:relative}.site-menu{position:absolute;top:50%;inset-inline-start
 .guide-group .guide-source{color:var(--red);font-size:11px;font-weight:500;white-space:nowrap;flex:none;text-decoration:underline;text-underline-offset:3px}
 .guide-group li>div>a{color:var(--red);text-decoration:underline}
 @media(max-width:700px){.guide-groups{grid-template-columns:1fr;gap:12px}.guide-group{padding:12px}.immigration-guides{margin-top:26px}.guide-group li{gap:8px}}
+
+/* Published immigration reading pages: explicit internal guide links, English sources below articles. */
+.guide-group li:has(.guide-title-link){position:relative;align-items:center;padding:0}
+.guide-group li:has(.guide-title-link)>div{flex:1;padding:12px 0}
+.guide-group li:has(.guide-title-link)>div>a{display:block;color:#202124;font-weight:700;text-decoration:none}
+.guide-group li:has(.guide-title-link)>div>a::after{content:"";position:absolute;inset:0}
+.guide-group li:has(.guide-title-link):hover{background:#fdf4f5}
+.guide-group li:has(.guide-title-link)>div>a:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+.guide-arrow{color:var(--red);flex:none;font-size:17px;margin-inline-end:2px;pointer-events:none}
+.immigration-guide-reader .meta{display:flex;flex-wrap:wrap;gap:8px;margin:15px 0}
+.immigration-guide-reader .guide-article-section{margin:24px 0}
+.immigration-guide-reader .guide-article-section h2,.guide-official-sources h2{font-size:clamp(19px,2.5vw,23px);line-height:1.65;margin:0 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.immigration-guide-reader .guide-article-section ul{margin:0;padding-inline-start:24px;line-height:2}
+.immigration-guide-reader .guide-article-section li{margin-bottom:10px}
+.immigration-guide-reader .guide-article-section p{line-height:2;margin:8px 0}
+.guide-official-sources{background:#f7f7f8;border-top:2px solid var(--red);padding:18px;margin:26px 0 18px}
+.guide-official-sources ul{list-style:none;padding:0;margin:0;text-align:left;direction:ltr}
+.guide-official-sources li{padding:8px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.guide-official-sources li:last-child{border-bottom:0}
+.guide-official-sources li a{color:var(--red);font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.guide-official-sources p{margin:15px 0 0;line-height:1.9;font-size:13px;color:var(--muted)}
+@media(max-width:700px){.immigration-guide-reader .guide-article-section li{font-size:15px}.guide-official-sources{padding:13px}}

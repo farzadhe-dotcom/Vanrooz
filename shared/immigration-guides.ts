@@ -11,8 +11,9 @@ export type ImmigrationGuide = {
 const ircc = "https://www.canada.ca/en/immigration-refugees-citizenship/services/";
 const ee = ircc + "immigrate-canada/express-entry/who-can-apply.html";
 export const immigrationGuideTitle = "راهنمای مهاجرت به کانادا";
-export const immigrationGuideIntro = "فهرست راهنماهای مهاجرت از ایران؛ مقاله‌ها به‌تدریج منتشر می‌شوند. مجوز کار، تحصیل یا سفر به‌خودی‌خود اقامت دائم نیست.";
-export const immigrationGuideGroups: { title: string; guides: ImmigrationGuide[] }[] = [
+export const immigrationGuideIntro = "راهنماهای فارسی مهاجرت از ایران به کانادا؛ برای مطالعه شرایط، مدارک و مراحل اقدام روی هر عنوان بزنید. مجوز کار، تحصیل یا سفر به‌خودی‌خود اقامت دائم نیست.";
+export const immigrationGuidePath = (id: string) => "/guides/immigration/" + encodeURIComponent(id);
+const guideIndex: { title: string; guides: ImmigrationGuide[] }[] = [
   {
     title: "مسیرهای اقامت دائم",
     guides: [
@@ -58,6 +59,10 @@ export const immigrationGuideGroups: { title: string; guides: ImmigrationGuide[]
     ],
   },
 ];
+
+export const immigrationGuideGroups = guideIndex.map(group => ({...group, guides: group.guides.map(guide => ({...guide, articlePath: immigrationGuidePath(guide.id)}))}));
+export const allImmigrationGuides = immigrationGuideGroups.flatMap(group => group.guides);
+export const getImmigrationGuide = (id:string) => allImmigrationGuides.find(guide => guide.id === id);
 
 export const showImmigrationGuides = (s: BrowseState) =>
   s.topic === "immigration" && s.city === "all" && !s.day && !s.q && s.page === 1;

@@ -3,7 +3,7 @@ import {articleRegions,matchesRegion,validRegion,type Region} from "./regions";
 import {matchesTopic,validTopic} from "./topics";
 import {validDay} from "./date";
 import {mergeNews} from "./feed";
-export const provinceOptions=[["all","همه‌ی کانادا"],["vancouver","مترو ونکوور"],["bc","بریتیش کلمبیا"],["ontario","انتاریو"],["toronto","تورنتو بزرگ"],["ottawa","اتاوا"],["alberta","آلبرتا"],["quebec","کبک"],["montreal","مونترال بزرگ"],["other","سایر"]] as const;
+export const provinceOptions=[["all","همه‌ی کانادا"],["vancouver","مترو ونکوور"],["bc","بریتیش کلمبیا"],["ontario","انتاریو"],["toronto","تورنتو بزرگ"],["ottawa","اتاوا"],["alberta","آلبرتا"],["calgary","کلگری"],["quebec","کبک"],["montreal","مونترال بزرگ"],["other","سایر"]] as const;
 export const pageSize=12;
 export function browseRegion(raw:string|null,day=""):Region{return raw===null||raw===""?"all":validRegion(raw);}
 export function browseMatches(a:Article,city:Region){return city==="vancouver"?articleRegions(a).has("bc")||articleRegions(a).has("vancouver"):matchesRegion(a,city);}

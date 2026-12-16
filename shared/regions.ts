@@ -2,17 +2,17 @@ import type { Article } from "./schema";
 import type { Section } from "./sections";
 export const regions = [
  ["all","سراسر کانادا"],["vancouver","مترو ونکوور"],["bc","بریتیش کلمبیا"],
- ["toronto","تورنتو بزرگ"],["ontario","انتاریو"],["ottawa","اتاوا"],["alberta","آلبرتا"],["quebec","کبک"],["montreal","مونترال بزرگ"],["other","سایر مناطق"]
+ ["toronto","تورنتو بزرگ"],["ontario","انتاریو"],["ottawa","اتاوا"],["alberta","آلبرتا"],["calgary","کلگری"],["quebec","کبک"],["montreal","مونترال بزرگ"],["other","سایر مناطق"]
 ] as const;
 export type Region = typeof regions[number][0];
 export const regionLabel = (r: Region) => regions.find(([id])=>id===r)![1];
-const legacy: Record<string,Region> = { canada:"all",calgary:"alberta",edmonton:"alberta" };
+const legacy: Record<string,Region> = { canada:"all",edmonton:"alberta" };
 export function validRegion(value: string | null): Region {
  return regions.find(([id])=>id===value)?.[0] || (value && Object.prototype.hasOwnProperty.call(legacy,value) ? legacy[value] : "all");
 }
 type RegionalArticle = Pick<Article,"section"|"headline"|"sourceName"|"sourceUrl">;
-const sectionRegion: Partial<Record<Section,Region>> = {vancouver:"vancouver",toronto:"toronto",calgary:"alberta",edmonton:"alberta",ottawa:"ottawa",montreal:"montreal"};
-const parent: Partial<Record<Region,Region>> = {vancouver:"bc",toronto:"ontario",ottawa:"ontario",montreal:"quebec"};
+const sectionRegion: Partial<Record<Section,Region>> = {vancouver:"vancouver",toronto:"toronto",calgary:"calgary",edmonton:"alberta",ottawa:"ottawa",montreal:"montreal"};
+const parent: Partial<Record<Region,Region>> = {vancouver:"bc",toronto:"ontario",ottawa:"ontario",calgary:"alberta",montreal:"quebec"};
 // Only explicit headline locations and established editorial sections are used.
 // Provincial government sources additionally establish provincial coverage, not a metro location.
 const normalize = (s:string) => s.normalize("NFKC").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[‌–—-]/g," ").replace(/\s+/g," ").trim();
@@ -72,7 +72,7 @@ const places: [Region,string,RegExp][] = [
  ["ontario","واترلو",/واترلو|\bwaterloo\b/i],
  ["ontario","کیچنر",/کیچنر|\bkitchener\b/i],
  ["ontario","انتاریو",/انتاریو|\bontario\b/i],
- ["alberta","کلگری",/کلگری|\bcalgary\b/i],
+ ["calgary","کلگری",/کلگری|\bcalgary\b/i],
  ["alberta","ادمونتون",/ادمونتون|\bedmonton\b/i],
  ["alberta","رد دیر",/رد دیر|\bred deer\b/i],
  ["alberta","لث‌بریج",/لث\s*بریج|لثبریج|\blethbridge\b/i],
@@ -118,7 +118,7 @@ export function articleRegions(a: RegionalArticle): Set<Region> {
  const found=headlinePlaces(a.headline);
  const stored=sectionRegion[a.section];
  // Old Vancouver routing could confuse Richmond Hill or Vancouver Island.
- const falseMetro=stored==="vancouver" && !found.some(([r])=>r==="vancouver") && found.some(([r])=>r==="toronto"||r==="ottawa"||r==="montreal"||r==="bc"||r==="quebec");
+ const falseMetro=stored==="vancouver" && !found.some(([r])=>r==="vancouver") && found.some(([r])=>r==="toronto"||r==="ottawa"||r==="calgary"||r==="montreal"||r==="bc"||r==="quebec");
  if(stored && !falseMetro)result.add(stored);
  for(const [r] of found)result.add(r);
  if(a.sourceName.includes("دولت بریتیش کلمبیا") || (a.sourceUrl && new URL(a.sourceUrl).hostname==="news.gov.bc.ca"))result.add("bc");

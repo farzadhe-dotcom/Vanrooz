@@ -8,7 +8,7 @@ describe("regional magazine filters",()=>{
  const b=story("مسکن جدید در ریچموندهیل","vancouver");expect(matchesRegion(b,"toronto")).toBe(true);expect(matchesRegion(b,"ontario")).toBe(true);expect(matchesRegion(b,"vancouver")).toBe(false);
  });
  it("keeps non-metro provincial cities out of metro",()=>{const a=story("سرمایه گذاری در کلونا");expect(matchesRegion(a,"bc")).toBe(true);expect(matchesRegion(a,"vancouver")).toBe(false);const b=story("توسعه جزیره ونکوور","vancouver");expect(matchesRegion(b,"vancouver")).toBe(false);expect(matchesRegion(b,"bc")).toBe(true);});
- it("preserves previous city links and exact known locations",()=>{expect(validRegion("calgary")).toBe("alberta");expect(validRegion("ottawa")).toBe("ontario");expect(validRegion("montreal")).toBe("montreal");expect(articlePlace(story("اطلاعیه جدید","edmonton"))).toBe("ادمونتون");expect(matchesRegion(story("خبر جدید","montreal"),"quebec")).toBe(true);});
+ it("preserves previous city links and exact known locations",()=>{expect(validRegion("calgary")).toBe("alberta");expect(validRegion("ottawa")).toBe("ottawa");expect(validRegion("montreal")).toBe("montreal");expect(articlePlace(story("اطلاعیه جدید","edmonton"))).toBe("ادمونتون");expect(matchesRegion(story("خبر جدید","montreal"),"quebec")).toBe(true);});
  it("does not mislabel national stories as other regions",()=>{const a=story("اعلام برنامه جدید دولت");expect(matchesRegion(a,"all")).toBe(true);expect(matchesRegion(a,"other")).toBe(false);expect(matchesRegion(story("بودجه زیرساخت یوکان"),"other")).toBe(true);});
  it("recognizes provincial government coverage without claiming metro",()=>{const a=story("اعلام بودجه استانی","canada","دولت بریتیش کلمبیا");expect(matchesRegion(a,"bc")).toBe(true);expect(matchesRegion(a,"vancouver")).toBe(false);});
 });
@@ -20,4 +20,12 @@ it("distinguishes Greater Montreal from Quebec while inheriting the province",()
  expect(matchesRegion(story("خبر جدید در لونگوی"),"quebec")).toBe(true);
  expect(matchesRegion(story("اعلام بودجه در کبک‌سیتی"),"montreal")).toBe(false);
  expect(matchesRegion(story("اعلام بودجه در کبک‌سیتی"),"quebec")).toBe(true);
+});
+it("keeps Ottawa in Ontario and separates it from Toronto and Gatineau",()=>{
+ const a=story("خبر محلی اتاوا","ottawa");
+ expect(matchesRegion(a,"ottawa")).toBe(true);
+ expect(matchesRegion(a,"ontario")).toBe(true);
+ expect(matchesRegion(a,"toronto")).toBe(false);
+ expect(matchesRegion(story("خبر گتینو"),"ottawa")).toBe(false);
+ expect(matchesRegion(story("خبر گتینو"),"quebec")).toBe(true);
 });

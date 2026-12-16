@@ -1,3 +1,6 @@
+import {cityServicesPath,cityServicesTitle,cityServicesIntro,isServiceCity,serviceCityPath,serviceCityTitle} from "../shared/city-services-navigation";
+import {cityServiceCollections,allCityServiceGuides,cityServiceScope,cityServicesReviewedOn} from "../shared/city-services-guides";
+import {cityServicesDirectoryBody,cityServicesIndexBody,cityServiceArticleBody} from "./seo-html";
 import {expandedCollections,allExpandedGuides,expandedReviewedOn} from "../shared/expanded-city-guides";
 import {edmontonGuidePath,edmontonGuideTitle,edmontonGuideIntro,edmontonGuideReviewedOn,allEdmontonGuides,getEdmontonGuide} from "../shared/edmonton-guides";
 import {calgaryGuidePath,calgaryGuideTitle,calgaryGuideIntro,calgaryGuideReviewedOn,allCalgaryGuides,getCalgaryGuide} from "../shared/calgary-guides";
@@ -53,7 +56,7 @@ export async function seoResponse(request:Request,env:Env):Promise<Response|null
   }
   return xml(sitemapIndex(["/sitemap-pages.xml",...[...months].map(m=>"/sitemap-"+m+".xml")]));
  }
- if(path==="/sitemap-pages.xml")return xml(sitemapXml([{path:"/"},{path:"/?city=all"},{path:"/?topic=news"},{path:"/about"},{path:"/contact"},{path:"/?topic=events"},{path:"/?archive=1"},...Object.values(guideNavigation).map(g=>({path:g.path})),...allImmigrationGuides.map(g=>({path:g.articlePath,lastmod:guidesReviewedOn})),...allLifeGuides.map(g=>({path:g.articlePath,lastmod:lifeGuideReviewedOn})),...allEconomyGuides.map(g=>({path:g.articlePath,lastmod:economyGuideReviewedOn})),...provincialGuides.map(g=>({path:g.articlePath,lastmod:provincialReviewedOn})),{path:vancouverGuidePath,lastmod:vancouverGuideReviewedOn},...allVancouverGuides.map(g=>({path:g.articlePath,lastmod:vancouverGuideReviewedOn})), {path:torontoGuidePath,lastmod:torontoGuideReviewedOn},...allTorontoGuides.map(g=>({path:g.articlePath,lastmod:torontoGuideReviewedOn})),{path:montrealGuidePath,lastmod:montrealGuideReviewedOn},...allMontrealGuides.map(g=>({path:g.articlePath,lastmod:montrealGuideReviewedOn})),{path:ottawaGuidePath,lastmod:ottawaGuideReviewedOn},...allOttawaGuides.map(g=>({path:g.articlePath,lastmod:ottawaGuideReviewedOn})),{path:calgaryGuidePath,lastmod:calgaryGuideReviewedOn},...allCalgaryGuides.map(g=>({path:g.articlePath,lastmod:calgaryGuideReviewedOn})),{path:edmontonGuidePath,lastmod:edmontonGuideReviewedOn},...allEdmontonGuides.map(g=>({path:g.articlePath,lastmod:edmontonGuideReviewedOn})),...expandedCollections.map(c=>({path:c.path,lastmod:expandedReviewedOn})),...allExpandedGuides.map(g=>({path:g.articlePath,lastmod:expandedReviewedOn}))]));
+ if(path==="/sitemap-pages.xml")return xml(sitemapXml([{path:"/"},{path:"/?city=all"},{path:"/?topic=news"},{path:"/about"},{path:"/contact"},{path:"/?topic=events"},{path:"/?archive=1"},...Object.values(guideNavigation).map(g=>({path:g.path})),...allImmigrationGuides.map(g=>({path:g.articlePath,lastmod:guidesReviewedOn})),...allLifeGuides.map(g=>({path:g.articlePath,lastmod:lifeGuideReviewedOn})),...allEconomyGuides.map(g=>({path:g.articlePath,lastmod:economyGuideReviewedOn})),...provincialGuides.map(g=>({path:g.articlePath,lastmod:provincialReviewedOn})),{path:vancouverGuidePath,lastmod:vancouverGuideReviewedOn},...allVancouverGuides.map(g=>({path:g.articlePath,lastmod:vancouverGuideReviewedOn})), {path:torontoGuidePath,lastmod:torontoGuideReviewedOn},...allTorontoGuides.map(g=>({path:g.articlePath,lastmod:torontoGuideReviewedOn})),{path:montrealGuidePath,lastmod:montrealGuideReviewedOn},...allMontrealGuides.map(g=>({path:g.articlePath,lastmod:montrealGuideReviewedOn})),{path:ottawaGuidePath,lastmod:ottawaGuideReviewedOn},...allOttawaGuides.map(g=>({path:g.articlePath,lastmod:ottawaGuideReviewedOn})),{path:calgaryGuidePath,lastmod:calgaryGuideReviewedOn},...allCalgaryGuides.map(g=>({path:g.articlePath,lastmod:calgaryGuideReviewedOn})),{path:edmontonGuidePath,lastmod:edmontonGuideReviewedOn},...allEdmontonGuides.map(g=>({path:g.articlePath,lastmod:edmontonGuideReviewedOn})),...expandedCollections.map(c=>({path:c.path,lastmod:expandedReviewedOn})),...allExpandedGuides.map(g=>({path:g.articlePath,lastmod:expandedReviewedOn})),{path:cityServicesPath,lastmod:cityServicesReviewedOn},...cityServiceCollections.map(c=>({path:c.path,lastmod:cityServicesReviewedOn})),...allCityServiceGuides.map(g=>({path:g.articlePath,lastmod:cityServicesReviewedOn}))]));
  const month=/^\/sitemap-(\d{4}-\d{2})\.xml$/.exec(path)?.[1];
  if(month){
   const first=month+"-01";
@@ -118,6 +121,18 @@ export async function seoResponse(request:Request,env:Env):Promise<Response|null
   const guide=getEdmontonGuide(path);
   if(!guide)return notFound(env);
   return page(env,edmontonGuideArticleBody(guide),{title:guide.title,description:guide.content.intro,path:guide.articlePath,guide:{reviewedOn:edmontonGuideReviewedOn,sources:guide.content.sources.map(s=>s.url)}},{searchState:browseState(new URL("/?city=edmonton",SITE_ORIGIN))});
+ }
+ if(path===cityServicesPath+"/")return Response.redirect(SITE_ORIGIN+cityServicesPath,301);
+ if(path===cityServicesPath)return page(env,cityServicesDirectoryBody(true),{title:cityServicesTitle,description:cityServicesIntro,path},{searchState:browseState(new URL("/?topic=life",SITE_ORIGIN))});
+ if(path.startsWith(cityServicesPath+"/")){
+  const city=path.slice(cityServicesPath.length+1).split("/")[0];
+  if(!isServiceCity(city))return notFound(env);
+  const cityPath=serviceCityPath(city),searchState=browseState(new URL("/?city="+city+"&topic=life",SITE_ORIGIN));
+  if(path===cityPath+"/")return Response.redirect(SITE_ORIGIN+cityPath,301);
+  if(path===cityPath)return page(env,cityServicesIndexBody(city),{title:serviceCityTitle(city),description:cityServiceScope(city),path},{searchState});
+  const guide=allCityServiceGuides.find(g=>g.articlePath===path);
+  if(!guide)return notFound(env);
+  return page(env,cityServiceArticleBody(guide),{title:guide.title,description:guide.content.intro,path,guide:{reviewedOn:cityServicesReviewedOn,sources:guide.content.sources.map(s=>s.url)}},{searchState});
  }
  const expanded=expandedCollections.find(c=>path===c.path||path.startsWith(c.path+"/"));
  if(expanded){

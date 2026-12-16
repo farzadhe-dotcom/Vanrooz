@@ -13,7 +13,7 @@ const shell='<!doctype html><html lang="fa" dir="rtl"><head><title>old</title></
 const env={ASSETS:{fetch:async()=>new Response(shell)}} as unknown as Env;
 const html=(path:string)=>load(homeBody([],[],new URL(path,origin)));
 describe("hierarchical guide navigation",()=>{
- it("keeps the parents as direct news links and provides one nested guide index per topic",()=>{
+ it("keeps the parents as direct news links and provides nested guide indexes per topic",()=>{
   const $=html("/");
   expect($(".newsroom-nav .guide-nav-group")).toHaveLength(3);
   expect($(".home-guide-links,.home-guide-link")).toHaveLength(0);
@@ -22,7 +22,7 @@ describe("hierarchical guide navigation",()=>{
    expect(parent).toHaveLength(1);
    expect(parent.find("details summary").attr("aria-label")).toBeTruthy();
    expect(parent.find(".guide-nav-panel a").attr("href")).toBe(g.path);
-   expect(parent.find(".guide-nav-panel a").text()).toBe(g.label);
+   expect(parent.find(".guide-nav-panel a").first().text()).toBe(g.label);
    expect($("a").filter((_,a)=>$(a).attr("href")===g.path)).toHaveLength(1);
    const section=html("/?topic="+topic);
    expect(section("#"+topic+"-guides .guide-index-heading").attr("href")).toBe(g.path);

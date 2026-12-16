@@ -922,3 +922,9 @@ header{position:relative}.site-menu{position:absolute;top:50%;inset-inline-start
 
 /* Long regional menus must stay within the reachable viewport. */
 .region-menu{max-height:min(65vh,520px);overflow:auto}.region-menu a.region-child{margin-inline-start:12px;border-inline-start:2px solid var(--line)}
+
+/* City-services navigation: keep the life submenu in one horizontal header row. */
+.newsroom-nav .ssr-topics:has(.guide-nav-dropdown[open] .guide-nav-panel a[href="/guides/city-services"]){padding-bottom:132px}
+.newsroom-nav .ssr-topics .guide-nav-panel>a{display:block}
+.menu-panel a.city-services-menu-link{white-space:normal;font-size:12px;line-height:1.5}
+.city-services-all{margin-inline-start:12px}

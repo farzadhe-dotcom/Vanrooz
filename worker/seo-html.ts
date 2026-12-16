@@ -18,7 +18,7 @@ import {type GuideContent,guidesReviewedOn,officialFeeSource,officialTimeSource,
 import {lifeGuideGroups,lifeGuideTitle,lifeGuideIntro,showLifeGuides,lifeGuideReviewedOn,type LifeGuide} from "../shared/life-guides";
 import type {LifeGuideContent} from "../shared/life-guide-content";
 import {guideNavigation,isGuideTopic,type GuideTopic} from "../shared/guide-navigation";
-import {economyGuideIntro,economyGuideGroups,showEconomyGuides} from "../shared/economy-guides";
+import {economyGuideTitle,economyGuideIntro,economyGuideGroups,economyGuideReviewedOn,showEconomyGuides,type EconomyGuide} from "../shared/economy-guides";
 export const esc=(v:unknown)=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]!));
 export function safeJson(v:unknown){return JSON.stringify(v).replace(/[<>&\u2028\u2029]/g,c=>"\\u"+c.charCodeAt(0).toString(16).padStart(4,"0"));}
 const external=(url:string,label:string)=>'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+'</a>';
@@ -103,6 +103,11 @@ export function lifeGuideArticleBody(guide:LifeGuide,content:LifeGuideContent){
  const back="/?topic=life#life-guides";
  const body=content.sections.map((sec,i)=>'<section class="guide-article-section" aria-labelledby="guide-section-'+i+'"><h2 id="guide-section-'+i+'">'+esc(sec.heading)+'</h2><ul>'+sec.items.map(item=>'<li>'+esc(item)+'</li>').join("")+'</ul></section>').join("");
  return '<article class="reader immigration-guide-reader life-guide-reader">'+link(back,"بازگشت به راهنمای زندگی در کانادا ←","back")+'<div class="meta"><span>'+esc(lifeGuideTitle)+'</span><span>آخرین بررسی منابع: <time datetime="'+lifeGuideReviewedOn+'">۱۵ دسامبر ۲۰۲۶</time></span></div><h1>'+esc(guide.title)+'</h1>'+(guide.note?'<p class="notice">'+esc(guide.note)+'</p>':"")+'<p class="intro">'+esc(content.intro)+'</p><div class="article-body">'+body+'</div><footer class="guide-official-sources article-source"><h2>منابع رسمی انگلیسی (English sources)</h2><ul lang="en" dir="ltr">'+content.sources.map(s=>'<li>'+external(s.url,s.label)+'</li>').join("")+'</ul><p>این راهنمای فارسی، توضیح تحریریه پارسی ونکوور بر پایه منابع رسمی است، نه ترجمه کلمه‌به‌کلمه یا مشاوره شخصی حقوقی، پزشکی یا مالی. شرایط و مقررات ممکن است تغییر کنند؛ پیش از اقدام، منبع رسمی مرتبط را بررسی کنید.</p></footer>'+link(guideNavigation.life.path,"مشاهده همه راهنماهای زندگی در کانادا ←","back")+'</article>';
+}
+export function economyGuideArticleBody(guide:EconomyGuide,content:LifeGuideContent){
+ const back="/?topic=economy#economy-guides";
+ const body=content.sections.map((sec,i)=>'<section class="guide-article-section" aria-labelledby="guide-section-'+i+'"><h2 id="guide-section-'+i+'">'+esc(sec.heading)+'</h2><ul>'+sec.items.map(item=>'<li>'+esc(item)+'</li>').join("")+'</ul></section>').join("");
+ return '<article class="reader immigration-guide-reader economy-guide-reader">'+link(back,"بازگشت به اقتصاد و کار ←","back")+'<div class="meta"><span>'+esc(economyGuideTitle)+'</span><span>آخرین بررسی منابع: <time datetime="'+economyGuideReviewedOn+'">۱۵ دسامبر ۲۰۲۶</time></span></div><h1>'+esc(guide.title)+'</h1>'+(guide.note?'<p class="notice">'+esc(guide.note)+'</p>':"")+'<p class="intro">'+esc(content.intro)+'</p><div class="article-body">'+body+'</div><footer class="guide-official-sources article-source"><h2>منابع رسمی انگلیسی (English sources)</h2><ul lang="en" dir="ltr">'+content.sources.map(s=>'<li>'+external(s.url,s.label)+'</li>').join("")+'</ul><p>این راهنمای فارسی، توضیح تحریریه پارسی ونکوور بر پایه منابع رسمی است، نه ترجمه کلمه‌به‌کلمه یا مشاوره شخصی حقوقی، مالی یا سرمایه‌گذاری. شرایط و مقررات ممکن است تغییر کنند؛ پیش از اقدام، منبع رسمی مرتبط را بررسی کنید.</p></footer>'+link(guideNavigation.economy.path,"مشاهده همه راهنماهای کار و امور مالی ←","back")+'</article>';
 }
 export function immigrationGuideArticleBody(guide:ImmigrationGuide,content:GuideContent){
  const sources=[...content.sources];

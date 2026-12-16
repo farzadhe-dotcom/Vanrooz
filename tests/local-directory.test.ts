@@ -1,0 +1,49 @@
+import {describe,it,expect} from "vitest";
+import {load} from "cheerio";
+import {cityServiceIds,localDirectoryPath,localDirectoryTitle,localTopicPath,localTopicTitle,localTopics,localCityPath,localCityTopicPath,localCityTitle} from "../shared/local-directory-navigation";
+import {localCityData,sortedCityRent,rentSource,jobSearch,directoryStats} from "../shared/local-directory-data";
+import {homeBody} from "../worker/seo-html";
+import {seoResponse} from "../worker/seo";
+import type {Env} from "../worker/db";
+const origin="https://parsivancouver.com";
+const env={ASSETS:{fetch:async()=>new Response('<html lang="fa" dir="rtl"><head><title>Old</title></head><body><div id="root"></div></body></html>')}} as unknown as Env;
+const get=async(path:string)=>{const res=await seoResponse(new Request(origin+path),env);expect(res?.status).toBe(200);const $=load(await res!.text());expect($("link[rel=canonical]").attr("href")).toBe(origin+path);return $};
+describe("local directory",()=>{
+ it("includes six topic directories and 21 city hubs, with 126 detail pages in the sitemap",async()=>{
+  expect(cityServiceIds).toHaveLength(21);expect(localTopics).toHaveLength(6);
+  const $=await get(localDirectoryPath);
+  expect($("h1").text()).toBe(localDirectoryTitle);
+  expect($(".local-topic-list .guide-title-link")).toHaveLength(6);
+  for(const city of cityServiceIds){expect($("a[href='"+localCityPath(city)+"'].guide-title-link")).toHaveLength(1);}
+  const paths=[localDirectoryPath,...localTopics.map(([t])=>localTopicPath(t)),...cityServiceIds.map(c=>localCityPath(c)),...cityServiceIds.flatMap(c=>localTopics.map(([t])=>localCityTopicPath(c,t)))];
+  expect(new Set(paths).size).toBe(154);
+  const sitemap=await (await seoResponse(new Request(origin+"/sitemap-pages.xml"),env))!.text();
+  for(const path of paths)expect(sitemap).toContain("<loc>"+origin+path+"</loc>");
+ });
+ it("keeps each city in its province and the new guides in independent pages and current navigation",async()=>{
+  const $=await get(localDirectoryPath);
+  expect($(".guide-nav-panel a[href='"+localDirectoryPath+"']")).toHaveLength(1);
+  expect($(".guide-nav-panel a[href='"+localTopicPath("jobs")+"']")).toHaveLength(1);
+  for(const city of cityServiceIds){
+   expect($(".menu-panel a[href='"+localCityPath(city)+"']").hasClass("region-grandchild")).toBe(true);
+   expect(load(homeBody([],[],new URL("/?city="+city,origin)))(".city-local-directory .guide-title-link")).toHaveLength(6);
+   const $city=await get(localCityPath(city));expect($city("h1").text()).toBe(localCityTitle(city));expect($city(".local-topic-list .guide-title-link")).toHaveLength(6);
+  }
+  expect(load(homeBody([],[],new URL("/",origin)))("#local-directory")).toHaveLength(1);
+ });
+ it("serves each local topic and location with original sources and truthful empty states",async()=>{
+  expect(directoryStats.businesses).toBeGreaterThan(20);
+  for(const [topic] of localTopics){
+   const $=await get(localTopicPath(topic));expect($("h1").text()).toBe(localTopicTitle(topic));
+   if(topic==="cost-of-living"){expect($("tbody tr")).toHaveLength(21);expect($("tbody tr").first().find("a").attr("href")).toBe(localCityTopicPath(sortedCityRent[0],topic));expect($("a[href='"+rentSource+"']").length).toBeGreaterThan(0);}
+   else expect($(".guide-title-link")).toHaveLength(21);
+   for(const city of cityServiceIds){
+    const d=localCityData[city],$c=await get(localCityTopicPath(city,topic));expect($c("h1").text()).toContain(localTopicTitle(topic));expect($c(".local-directory-reader")).toHaveLength(1);
+    if(topic==="businesses"){expect($c(".local-listing")).toHaveLength(d.businesses.length);if(!d.businesses.length)expect($c(".local-empty")).toHaveLength(1);for(const b of d.businesses)expect($c("a[href='"+b.url+"']").length).toBeGreaterThan(0);}
+    if(topic==="jobs")expect($c("a[href='"+jobSearch(d.location)+"']").length).toBeGreaterThan(0);
+    if(topic==="community")expect($c(".local-listing")).toHaveLength(d.community.length);
+    if(topic==="neighbourhoods")expect($c(".local-listing")).toHaveLength(d.areas.length);
+   }
+  }
+ },30000);
+});

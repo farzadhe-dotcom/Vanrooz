@@ -22,7 +22,7 @@ describe("Edmonton travel guides",()=>{
   expect(home(".home-guide-links")).toHaveLength(0);
   expect(home(".menu-panel a.region-child").filter((_,el)=>home(el).attr("href")===edmontonGuidePath)).toHaveLength(1);
   expect(home(".menu-panel a.region-child").filter((_,el)=>home(el).attr("href")===edmontonGuidePath).prev().attr("href")).toBe("/?city=edmonton");
-  expect(home('.menu-panel a[href="/?city=edmonton"]').prev().attr("href")).toBe("/guides/city-services/calgary");
+  expect(home('.menu-panel a[href="/?city=edmonton"]').prev().attr("href")).toBe("/guides/local/city/calgary");
  });
  it("publishes a dedicated index, all Persian article pages, English sources, canonicals and sitemap",async()=>{
   expect(allEdmontonGuides.length).toBe(27);

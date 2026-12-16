@@ -1,3 +1,7 @@
+import {localDirectoryPath,localDirectoryTitle,localDirectoryIntro,localCityPath,localCityTitle,localTopicPath,localTopicTitle,localCityTopicPath,localTopics,isLocalTopic,cityServiceIds} from "../shared/local-directory-navigation";
+import {localDirectoryBody,localCityBody,localTopicIndexBody,localCityTopicBody,localTopicIntro} from "./local-directory-html";
+import {directoryReviewedOn} from "../shared/local-directory-data";
+import {regionLabel} from "../shared/regions";
 import {cityServicesPath,cityServicesTitle,cityServicesIntro,isServiceCity,serviceCityPath,serviceCityTitle} from "../shared/city-services-navigation";
 import {cityServiceCollections,allCityServiceGuides,cityServiceScope,cityServicesReviewedOn} from "../shared/city-services-guides";
 import {cityServicesDirectoryBody,cityServicesIndexBody,cityServiceArticleBody} from "./seo-html";
@@ -56,7 +60,7 @@ export async function seoResponse(request:Request,env:Env):Promise<Response|null
   }
   return xml(sitemapIndex(["/sitemap-pages.xml",...[...months].map(m=>"/sitemap-"+m+".xml")]));
  }
- if(path==="/sitemap-pages.xml")return xml(sitemapXml([{path:"/"},{path:"/?city=all"},{path:"/?topic=news"},{path:"/about"},{path:"/contact"},{path:"/?topic=events"},{path:"/?archive=1"},...Object.values(guideNavigation).map(g=>({path:g.path})),...allImmigrationGuides.map(g=>({path:g.articlePath,lastmod:guidesReviewedOn})),...allLifeGuides.map(g=>({path:g.articlePath,lastmod:lifeGuideReviewedOn})),...allEconomyGuides.map(g=>({path:g.articlePath,lastmod:economyGuideReviewedOn})),...provincialGuides.map(g=>({path:g.articlePath,lastmod:provincialReviewedOn})),{path:vancouverGuidePath,lastmod:vancouverGuideReviewedOn},...allVancouverGuides.map(g=>({path:g.articlePath,lastmod:vancouverGuideReviewedOn})), {path:torontoGuidePath,lastmod:torontoGuideReviewedOn},...allTorontoGuides.map(g=>({path:g.articlePath,lastmod:torontoGuideReviewedOn})),{path:montrealGuidePath,lastmod:montrealGuideReviewedOn},...allMontrealGuides.map(g=>({path:g.articlePath,lastmod:montrealGuideReviewedOn})),{path:ottawaGuidePath,lastmod:ottawaGuideReviewedOn},...allOttawaGuides.map(g=>({path:g.articlePath,lastmod:ottawaGuideReviewedOn})),{path:calgaryGuidePath,lastmod:calgaryGuideReviewedOn},...allCalgaryGuides.map(g=>({path:g.articlePath,lastmod:calgaryGuideReviewedOn})),{path:edmontonGuidePath,lastmod:edmontonGuideReviewedOn},...allEdmontonGuides.map(g=>({path:g.articlePath,lastmod:edmontonGuideReviewedOn})),...expandedCollections.map(c=>({path:c.path,lastmod:expandedReviewedOn})),...allExpandedGuides.map(g=>({path:g.articlePath,lastmod:expandedReviewedOn})),{path:cityServicesPath,lastmod:cityServicesReviewedOn},...cityServiceCollections.map(c=>({path:c.path,lastmod:cityServicesReviewedOn})),...allCityServiceGuides.map(g=>({path:g.articlePath,lastmod:cityServicesReviewedOn}))]));
+ if(path==="/sitemap-pages.xml")return xml(sitemapXml([{path:"/"},{path:"/?city=all"},{path:"/?topic=news"},{path:"/about"},{path:"/contact"},{path:"/?topic=events"},{path:"/?archive=1"},...Object.values(guideNavigation).map(g=>({path:g.path})),...allImmigrationGuides.map(g=>({path:g.articlePath,lastmod:guidesReviewedOn})),...allLifeGuides.map(g=>({path:g.articlePath,lastmod:lifeGuideReviewedOn})),...allEconomyGuides.map(g=>({path:g.articlePath,lastmod:economyGuideReviewedOn})),...provincialGuides.map(g=>({path:g.articlePath,lastmod:provincialReviewedOn})),{path:vancouverGuidePath,lastmod:vancouverGuideReviewedOn},...allVancouverGuides.map(g=>({path:g.articlePath,lastmod:vancouverGuideReviewedOn})), {path:torontoGuidePath,lastmod:torontoGuideReviewedOn},...allTorontoGuides.map(g=>({path:g.articlePath,lastmod:torontoGuideReviewedOn})),{path:montrealGuidePath,lastmod:montrealGuideReviewedOn},...allMontrealGuides.map(g=>({path:g.articlePath,lastmod:montrealGuideReviewedOn})),{path:ottawaGuidePath,lastmod:ottawaGuideReviewedOn},...allOttawaGuides.map(g=>({path:g.articlePath,lastmod:ottawaGuideReviewedOn})),{path:calgaryGuidePath,lastmod:calgaryGuideReviewedOn},...allCalgaryGuides.map(g=>({path:g.articlePath,lastmod:calgaryGuideReviewedOn})),{path:edmontonGuidePath,lastmod:edmontonGuideReviewedOn},...allEdmontonGuides.map(g=>({path:g.articlePath,lastmod:edmontonGuideReviewedOn})),...expandedCollections.map(c=>({path:c.path,lastmod:expandedReviewedOn})),...allExpandedGuides.map(g=>({path:g.articlePath,lastmod:expandedReviewedOn})),{path:cityServicesPath,lastmod:cityServicesReviewedOn},...cityServiceCollections.map(c=>({path:c.path,lastmod:cityServicesReviewedOn})),...allCityServiceGuides.map(g=>({path:g.articlePath,lastmod:cityServicesReviewedOn})),{path:localDirectoryPath,lastmod:directoryReviewedOn},...localTopics.map(([t])=>({path:localTopicPath(t),lastmod:directoryReviewedOn})),...cityServiceIds.map(c=>({path:localCityPath(c),lastmod:directoryReviewedOn})),...cityServiceIds.flatMap(c=>localTopics.map(([t])=>({path:localCityTopicPath(c,t),lastmod:directoryReviewedOn})))]));
  const month=/^\/sitemap-(\d{4}-\d{2})\.xml$/.exec(path)?.[1];
  if(month){
   const first=month+"-01";
@@ -121,6 +125,23 @@ export async function seoResponse(request:Request,env:Env):Promise<Response|null
   const guide=getEdmontonGuide(path);
   if(!guide)return notFound(env);
   return page(env,edmontonGuideArticleBody(guide),{title:guide.title,description:guide.content.intro,path:guide.articlePath,guide:{reviewedOn:edmontonGuideReviewedOn,sources:guide.content.sources.map(s=>s.url)}},{searchState:browseState(new URL("/?city=edmonton",SITE_ORIGIN))});
+ }
+ if(path===localDirectoryPath+"/")return Response.redirect(SITE_ORIGIN+localDirectoryPath,301);
+ if(path===localDirectoryPath)return page(env,localDirectoryBody(true),{title:localDirectoryTitle,description:localDirectoryIntro,path},{searchState:browseState(new URL("/?topic=life",SITE_ORIGIN))});
+ if(path.startsWith(localDirectoryPath+"/")){
+  const parts=path.slice(localDirectoryPath.length+1).split("/");
+  if(parts.at(-1)===""){const cleanPath=path.slice(0,-1);return Response.redirect(SITE_ORIGIN+cleanPath,301);}
+  if(parts.length===2&&parts[0]==="city"&&isServiceCity(parts[1])){
+   const city=parts[1];return page(env,localCityBody(city,true),{title:localCityTitle(city),description:localDirectoryIntro,path},{searchState:browseState(new URL("/?city="+city+"&topic=life",SITE_ORIGIN))});
+  }
+  const topic=parts[0];
+  if(!isLocalTopic(topic))return notFound(env);
+  const tab=topic==="jobs"||topic==="cost-of-living"?"economy":"life";
+  if(parts.length===1)return page(env,localTopicIndexBody(topic),{title:localTopicTitle(topic),description:localTopicIntro(topic),path},{searchState:browseState(new URL("/?topic="+tab,SITE_ORIGIN))});
+  if(parts.length===2&&isServiceCity(parts[1])){
+   const city=parts[1];return page(env,localCityTopicBody(city,topic),{title:localTopicTitle(topic)+" — "+regionLabel(city),description:localTopicIntro(topic),path},{searchState:browseState(new URL("/?city="+city+"&topic="+tab,SITE_ORIGIN))});
+  }
+  return notFound(env);
  }
  if(path===cityServicesPath+"/")return Response.redirect(SITE_ORIGIN+cityServicesPath,301);
  if(path===cityServicesPath)return page(env,cityServicesDirectoryBody(true),{title:cityServicesTitle,description:cityServicesIntro,path},{searchState:browseState(new URL("/?topic=life",SITE_ORIGIN))});

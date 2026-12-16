@@ -1,3 +1,4 @@
+import {provincialGuides,provinceNames} from "../shared/provincial-guides";
 import {describe,expect,it} from "vitest";
 import {load} from "cheerio";
 import {homeBody} from "../worker/seo-html";
@@ -37,7 +38,8 @@ describe("hierarchical guide navigation",()=>{
    const $=load(await res!.text());
    expect($("h1").text()).toBe(g.title);
    expect($(".newsroom-list,.story,.newsroom-headlines")).toHaveLength(0);
-   expect($(".guide-title-link")).toHaveLength(articles.length);
+   expect($(".guide-title-link")).toHaveLength(articles.length+provincialGuides.filter(g=>g.topic===topic).length);
+   for(const name of Object.values(provinceNames))expect($(".guide-group h3").filter((_,el)=>$(el).text()===name)).toHaveLength(1);
    for(const article of articles)expect($(".guide-title-link").filter((_,a)=>$(a).attr("href")===article.articlePath)).toHaveLength(1);
    expect($(".guide-index-page>.back").attr("href")).toBe("/?topic="+topic);
    expect($(".guide-nav-panel a[aria-current=page]").attr("href")).toBe(g.path);

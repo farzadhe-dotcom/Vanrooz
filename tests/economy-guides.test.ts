@@ -1,3 +1,4 @@
+import {provincialGuides} from "../shared/provincial-guides";
 import {describe,expect,it} from "vitest";
 import {load as loadHtml} from "cheerio";
 import {seoResponse} from "../worker/seo";
@@ -22,7 +23,7 @@ describe("work and finance guides",()=>{
   expect(allEconomyGuides).toHaveLength(19);
   expect(new Set(allEconomyGuides.map(g=>g.id)).size).toBe(19);
   const $=loadHtml(page);
-  expect($("#economy-guides a.guide-title-link").length).toBe(19);
+  expect($("#economy-guides a.guide-title-link").length).toBe(19+provincialGuides.filter(g=>g.topic==="economy").length);
   for(const g of allEconomyGuides){expect(page).toContain(g.title);expect(page).toContain('href="'+g.articlePath+'"');expect(getEconomyGuide(g.id)).toEqual(g);}
   expect(navigationAvailability([]).topics).toContain("economy");
   expect(html("/?topic=economy",[])).toContain('id="economy-guides"');

@@ -1,3 +1,4 @@
+import {provincialGuides} from "../shared/provincial-guides";
 import {describe,expect,it} from "vitest";
 import {load as loadHtml} from "cheerio";
 import {seoResponse} from "../worker/seo";
@@ -22,7 +23,7 @@ describe("life in Canada guides",()=>{
   expect(allLifeGuides).toHaveLength(20);
   expect(new Set(allLifeGuides.map(g=>g.id)).size).toBe(20);
   const $=loadHtml(page);
-  expect($("#life-guides a.guide-title-link").length).toBe(20);
+  expect($("#life-guides a.guide-title-link").length).toBe(20+provincialGuides.filter(g=>g.topic==="life").length);
   for(const g of allLifeGuides){expect(page).toContain(g.title);expect(page).toContain('href="'+g.articlePath+'"');expect(getLifeGuide(g.id)).toEqual(g);}
   expect(navigationAvailability([]).topics).toContain("life");
   expect(html("/?topic=life",[])).toContain('id="life-guides"');

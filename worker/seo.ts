@@ -1,3 +1,4 @@
+import {provincialGuides,provincialReviewedOn} from "../shared/provincial-guides";
 import {db,type Env} from "./db";
 import {attachStoryImages} from "./story-images";
 import {editionSchema} from "../shared/schema";
@@ -9,7 +10,7 @@ import {editorialHome,isEditorialHome,navigationAvailability} from "../shared/ne
 import {validTopic} from "../shared/topics";
 import {localDay,validDay,shiftDay} from "../shared/date";
 import {SITE_ORIGIN,SITE_DESCRIPTION,articlePath,validArticleId} from "../shared/site-pages";
-import {renderDocument,articleBody,immigrationGuideArticleBody,lifeGuideArticleBody,economyGuideArticleBody,guideIndexBody,homeBody,eventBody,catalogEventBody,infoBody,archiveBody,sitemapXml,sitemapIndex,robotsTxt,type MetaData} from "./seo-html";
+import {renderDocument,articleBody,immigrationGuideArticleBody,lifeGuideArticleBody,economyGuideArticleBody,provincialGuideArticleBody,guideIndexBody,homeBody,eventBody,catalogEventBody,infoBody,archiveBody,sitemapXml,sitemapIndex,robotsTxt,type MetaData} from "./seo-html";
 import {allImmigrationGuides,getImmigrationGuide} from "../shared/immigration-guides";
 import {immigrationGuideContent,guidesReviewedOn} from "../shared/immigration-guide-content";
 import {allLifeGuides,getLifeGuide,lifeGuideReviewedOn} from "../shared/life-guides";
@@ -45,7 +46,7 @@ export async function seoResponse(request:Request,env:Env):Promise<Response|null
   }
   return xml(sitemapIndex(["/sitemap-pages.xml",...[...months].map(m=>"/sitemap-"+m+".xml")]));
  }
- if(path==="/sitemap-pages.xml")return xml(sitemapXml([{path:"/"},{path:"/?city=all"},{path:"/?topic=news"},{path:"/about"},{path:"/contact"},{path:"/?topic=events"},{path:"/?archive=1"},...Object.values(guideNavigation).map(g=>({path:g.path})),...allImmigrationGuides.map(g=>({path:g.articlePath,lastmod:guidesReviewedOn})),...allLifeGuides.map(g=>({path:g.articlePath,lastmod:lifeGuideReviewedOn})),...allEconomyGuides.map(g=>({path:g.articlePath,lastmod:economyGuideReviewedOn}))]));
+ if(path==="/sitemap-pages.xml")return xml(sitemapXml([{path:"/"},{path:"/?city=all"},{path:"/?topic=news"},{path:"/about"},{path:"/contact"},{path:"/?topic=events"},{path:"/?archive=1"},...Object.values(guideNavigation).map(g=>({path:g.path})),...allImmigrationGuides.map(g=>({path:g.articlePath,lastmod:guidesReviewedOn})),...allLifeGuides.map(g=>({path:g.articlePath,lastmod:lifeGuideReviewedOn})),...allEconomyGuides.map(g=>({path:g.articlePath,lastmod:economyGuideReviewedOn})),...provincialGuides.map(g=>({path:g.articlePath,lastmod:provincialReviewedOn}))]));
  const month=/^\/sitemap-(\d{4}-\d{2})\.xml$/.exec(path)?.[1];
  if(month){
   const first=month+"-01";
@@ -69,6 +70,8 @@ export async function seoResponse(request:Request,env:Env):Promise<Response|null
   if(path===guide.path+"/")return Response.redirect(SITE_ORIGIN+guide.path,301);
   if(path===guide.path)return page(env,guideIndexBody(topic),{title:guide.title,description:guide.intro,path:guide.path},{activeGuide:topic,searchState:browseState(new URL("/?topic="+topic,SITE_ORIGIN))});
  }
+ const provincial=provincialGuides.find(g=>g.articlePath===path);
+ if(provincial)return page(env,provincialGuideArticleBody(provincial),{title:provincial.title,description:provincial.content.intro,path:provincial.articlePath,guide:{reviewedOn:provincialReviewedOn,sources:provincial.content.sources.map(s=>s.url)}},{activeGuide:provincial.topic,searchState:browseState(new URL("/?topic="+provincial.topic,SITE_ORIGIN))});
  if(path.startsWith("/guides/immigration/")){
   const id=path.slice("/guides/immigration/".length);
   const guide=getImmigrationGuide(id),content=guide&&immigrationGuideContent[id];

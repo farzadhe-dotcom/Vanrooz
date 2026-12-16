@@ -1,7 +1,7 @@
 import type { BrowseState } from "./browse";
 
 export const lifeGuideTitle = "راهنمای زندگی در کانادا";
-export const lifeGuideIntro = "راهنمای فارسی برای تازه‌واردان و ساکنان کانادا؛ اطلاعات سراسری همراه با نکات ویژه بریتیش کلمبیا و مترو ونکوور.";
+export const lifeGuideIntro = "راهنمای فارسی تازه‌واردان و ساکنان کانادا؛ مطالب مشترک سراسری و راهنماهای جداگانه بریتیش کلمبیا، انتاریو و آلبرتا.";
 export const lifeGuideReviewedOn = "2026-12-15";
 export const lifeGuidePath = (id:string) => "/guides/life/" + encodeURIComponent(id);
 type Entry = {id:string; title:string; note?:string};
@@ -14,7 +14,7 @@ const index: {title:string;guides:Entry[]}[] = [
   {id:"language-classes",title:"کلاس‌های رایگان زبان انگلیسی و فرانسه"},
  ]},
  {title:"مسکن و امور روزمره",guides:[
-  {id:"renting-home",title:"پیدا کردن و اجاره خانه در کانادا",note:"قوانین ودیعه و قرارداد در بریتیش کلمبیا"},
+  {id:"renting-home",title:"پیدا کردن و اجاره خانه در بریتیش کلمبیا",note:"قوانین ودیعه و قرارداد در بریتیش کلمبیا"},
   {id:"tenant-rights",title:"حقوق مستأجران و اختلاف با صاحبخانه",note:"ویژه بریتیش کلمبیا"},
   {id:"utilities-internet",title:"برق، گاز، اینترنت و تلفن همراه"},
  ]},
@@ -35,7 +35,7 @@ const index: {title:string;guides:Entry[]}[] = [
   {id:"public-transit",title:"حمل‌ونقل عمومی و کارت Compass",note:"ویژه مترو ونکوور"},
  ]},
  {title:"خانواده، آموزش و امکانات شهری",guides:[
-  {id:"school-registration",title:"ثبت‌نام فرزندان در مدارس کانادا",note:"راهنمای مدارس ونکوور و بریتیش کلمبیا"},
+  {id:"school-registration",title:"ثبت‌نام فرزندان در مدارس بریتیش کلمبیا",note:"راهنمای مدارس ونکوور و بریتیش کلمبیا"},
   {id:"child-care",title:"مهدکودک، مراقبت از کودک و کمک‌هزینه",note:"ویژه بریتیش کلمبیا"},
   {id:"libraries-community",title:"کتابخانه‌ها، مراکز اجتماعی و تفریحات کم‌هزینه",note:"ویژه ونکوور"},
  ]},

@@ -1,7 +1,7 @@
 import type {BrowseState} from "./browse";
 
 export const economyGuideTitle="راهنمای کار و امور مالی در کانادا";
-export const economyGuideIntro="راهنمای فارسی برای آشنایی با کاریابی، حقوق کار، مالیات، پس‌انداز و راه‌اندازی کسب‌وکار در کانادا.";
+export const economyGuideIntro="راهنمای فارسی کاریابی، مالیات و پس‌انداز سراسری و قوانین کار، مزایا و کسب‌وکار در بریتیش کلمبیا، انتاریو و آلبرتا.";
 export const economyGuideReviewedOn="2026-12-15";
 export const economyGuidePath=(id:string)=>"/guides/economy/"+encodeURIComponent(id);
 type Entry={id:string;title:string;note?:string};

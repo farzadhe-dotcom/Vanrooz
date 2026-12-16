@@ -11,7 +11,7 @@ export type ImmigrationGuide = {
 const ircc = "https://www.canada.ca/en/immigration-refugees-citizenship/services/";
 const ee = ircc + "immigrate-canada/express-entry/who-can-apply.html";
 export const immigrationGuideTitle = "راهنمای مهاجرت به کانادا";
-export const immigrationGuideIntro = "راهنماهای فارسی مهاجرت از ایران به کانادا؛ برای مطالعه شرایط، مدارک و مراحل اقدام روی هر عنوان بزنید. مجوز کار، تحصیل یا سفر به‌خودی‌خود اقامت دائم نیست.";
+export const immigrationGuideIntro = "راهنمای فارسی مسیرهای فدرال، منطقه‌ای و برنامه‌های استانی بریتیش کلمبیا، انتاریو و آلبرتا. برای مطالعه شرایط، مدارک و مراحل اقدام روی هر عنوان بزنید. مجوز کار، تحصیل یا سفر به‌خودی‌خود اقامت دائم نیست.";
 export const immigrationGuidePath = (id: string) => "/guides/immigration/" + encodeURIComponent(id);
 const guideIndex: { title: string; guides: ImmigrationGuide[] }[] = [
   {
@@ -41,7 +41,7 @@ const guideIndex: { title: string; guides: ImmigrationGuide[] }[] = [
   {
     title: "کارآفرینی و کسب‌وکار",
     guides: [
-      { id: "entrepreneur", title: "کارآفرینی استانی؛ راه‌اندازی یا خرید کسب‌وکار (از جمله BC PNP)", source: "https://www.welcomebc.ca/immigrate-to-b-c/for-entrepreneurs-and-businesses" },
+      { id: "entrepreneur", title: "کارآفرینی بریتیش کلمبیا؛ راه‌اندازی یا خرید کسب‌وکار (BC PNP)", source: "https://www.welcomebc.ca/immigrate-to-b-c/for-entrepreneurs-and-businesses" },
     ],
   },
   {

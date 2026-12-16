@@ -291,7 +291,6 @@ function App() {
           const parent=<a id={`tab-${id}`} href={id==="events"?"/?topic=events":browsePath({topic:id,city})} aria-current={tab===id?"page":undefined}>{label}</a>;
           return isGuideTopic(id)&&tab!=="events"?<div key={id} className="guide-nav-group">{parent}<details className="guide-nav-dropdown" name="guide-navigation"><summary aria-label={"زیرمنوی "+label}><span aria-hidden="true">▾</span></summary><div className="guide-nav-panel"><a href={guideNavigation[id].path}>{guideNavigation[id].label}</a></div></details></div>:<React.Fragment key={id}>{parent}</React.Fragment>;
         })}</div></nav>
-        {tab==="all"&&!detail&&!day&&!new URLSearchParams(location.search).has("city")&&<div className="home-guide-links" aria-label="راهنماهای کاربردی">{Object.values(guideNavigation).map(g=><a key={g.path} className="home-guide-link" href={g.path}>{g.title}</a>)}</div>}
         <div
           id="content"
           role="tabpanel"

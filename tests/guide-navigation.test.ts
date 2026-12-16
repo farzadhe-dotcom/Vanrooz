@@ -16,13 +16,14 @@ describe("hierarchical guide navigation",()=>{
  it("keeps the parents as direct news links and provides one nested guide index per topic",()=>{
   const $=html("/");
   expect($(".newsroom-nav .guide-nav-group")).toHaveLength(3);
+  expect($(".home-guide-links,.home-guide-link")).toHaveLength(0);
   for(const [topic,g] of Object.entries(guideNavigation)){
    const parent=$('.guide-nav-group').filter((_,el)=>$(el).children('a').attr('href')==="/?topic="+topic);
    expect(parent).toHaveLength(1);
    expect(parent.find("details summary").attr("aria-label")).toBeTruthy();
    expect(parent.find(".guide-nav-panel a").attr("href")).toBe(g.path);
    expect(parent.find(".guide-nav-panel a").text()).toBe(g.label);
-   expect($(".home-guide-links a").filter((_,a)=>$(a).attr("href")===g.path)).toHaveLength(1);
+   expect($("a").filter((_,a)=>$(a).attr("href")===g.path)).toHaveLength(1);
    const section=html("/?topic="+topic);
    expect(section("#"+topic+"-guides .guide-index-heading").attr("href")).toBe(g.path);
   }

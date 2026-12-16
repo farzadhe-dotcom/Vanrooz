@@ -80,9 +80,6 @@ export function newsroomNav(s:BrowseState,available:NavAvailability,home:boolean
  }).join("");
  return '<nav class="newsroom-nav" aria-label="بخش‌های خبری"><div class="ssr-topics">'+items+'</div></nav>';
 }
-function homeGuideLinks(){
- return '<div class="home-guide-links" aria-label="راهنماهای کاربردی">'+Object.values(guideNavigation).map(g=>link(g.path,g.title,"home-guide-link")).join("")+'</div>';
-}
 function guideHeading(topic:GuideTopic,standalone:boolean){
  const guide=guideNavigation[topic],id=topic+"-guide-title";
  return '<div class="section-title">'+(standalone?'<h1 id="'+id+'">'+esc(guide.title)+'</h1>':'<h2 id="'+id+'">'+link(guide.path,guide.title,"guide-index-heading")+'</h2>'+link(guide.path,"مشاهده همه ←","section-more"))+'</div>';
@@ -130,7 +127,7 @@ export function homeBody(editions:Edition[],dates:string[],url:URL,catalog:Catal
  const withImage=(a:Article)=>imageOverrides?.has(a.id)?{...a,image:imageOverrides.get(a.id)!}:a;
  if(isEditorialHome(url)){
   const home=editorialHome(editions,catalog,now);
-  return nav+homeGuideLinks()+(home.events.length?link("/?topic=events","امشب کجا بریم؟ رویدادهای مترو ونکوور","events-home-link"):"")+home.sections.map(section=>{const cards=section.articles.map(withImage);return '<section class="newsroom-section newsroom-'+section.kind+'"><div class="section-title"><h2>'+esc(section.title)+'</h2>'+link(section.path,section.kind==="headlines"?"همه اخبار ←":"بیشتر ←","section-more")+'</div>'+(section.kind==="headlines"?'<div class="top-stories">'+story(cards[0],true)+'<div class="supporting">'+cards.slice(1).map(a=>story(a,false,true)).join("")+'</div></div>':'<div class="newsroom-cards">'+cards.map(a=>story(a,false,true)).join("")+'</div>')+'</section>';}).join("")+(home.events.length?'<section><div class="section-title"><h2>رویدادهای پیش روی مترو ونکوور</h2></div><div class="news-grid">'+home.events.map(metroStory).join("")+'</div></section>':"");
+  return nav+(home.events.length?link("/?topic=events","امشب کجا بریم؟ رویدادهای مترو ونکوور","events-home-link"):"")+home.sections.map(section=>{const cards=section.articles.map(withImage);return '<section class="newsroom-section newsroom-'+section.kind+'"><div class="section-title"><h2>'+esc(section.title)+'</h2>'+link(section.path,section.kind==="headlines"?"همه اخبار ←":"بیشتر ←","section-more")+'</div>'+(section.kind==="headlines"?'<div class="top-stories">'+story(cards[0],true)+'<div class="supporting">'+cards.slice(1).map(a=>story(a,false,true)).join("")+'</div></div>':'<div class="newsroom-cards">'+cards.map(a=>story(a,false,true)).join("")+'</div>')+'</section>';}).join("")+(home.events.length?'<section><div class="section-title"><h2>رویدادهای پیش روی مترو ونکوور</h2></div><div class="news-grid">'+home.events.map(metroStory).join("")+'</div></section>':"");
  }
  const reset=day?'<div class="archive-current">آرشیو '+esc(dateLabels(day).fa)+' · '+link(browsePath({...s,day:"",page:1}),"حذف فیلتر تاریخ")+'</div>':"";
  const region=city==="vancouver"?"مترو ونکوور و بریتیش کلمبیا":regionMenuLabel(city);

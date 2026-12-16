@@ -62,7 +62,7 @@ export async function seoResponse(request:Request,env:Env):Promise<Response|null
   const about=path==="/about";
   return page(env,infoBody(about?"about":"contact",env.CONTACT_EMAIL),{title:about?"درباره ما":"تماس با ما",description:about?"معرفی رسانه پارسی ونکوور، جامعه ایرانی و منابع خبری کانادا.":"ارتباط با پارسی ونکوور، پیشنهاد خبر و رویداد، اصلاح مطالب و همکاری.",path});
  }
- for(const topic of ["immigration","life"] as GuideTopic[]){
+ for(const topic of ["immigration","life","economy"] as GuideTopic[]){
   const guide=guideNavigation[topic];
   if(path===guide.path+"/")return Response.redirect(SITE_ORIGIN+guide.path,301);
   if(path===guide.path)return page(env,guideIndexBody(topic),{title:guide.title,description:guide.intro,path:guide.path},{activeGuide:topic,searchState:browseState(new URL("/?topic="+topic,SITE_ORIGIN))});

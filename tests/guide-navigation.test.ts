@@ -6,6 +6,7 @@ import type {Env} from "../worker/db";
 import {guideNavigation} from "../shared/guide-navigation";
 import {allImmigrationGuides} from "../shared/immigration-guides";
 import {allLifeGuides} from "../shared/life-guides";
+import {allEconomyGuides} from "../shared/economy-guides";
 const origin="https://parsivancouver.com";
 const shell='<!doctype html><html lang="fa" dir="rtl"><head><title>old</title></head><body><div id="root"></div></body></html>';
 const env={ASSETS:{fetch:async()=>new Response(shell)}} as unknown as Env;
@@ -13,7 +14,7 @@ const html=(path:string)=>load(homeBody([],[],new URL(path,origin)));
 describe("hierarchical guide navigation",()=>{
  it("keeps the parents as direct news links and provides one nested guide index per topic",()=>{
   const $=html("/");
-  expect($(".newsroom-nav .guide-nav-group")).toHaveLength(2);
+  expect($(".newsroom-nav .guide-nav-group")).toHaveLength(3);
   for(const [topic,g] of Object.entries(guideNavigation)){
    const parent=$('.guide-nav-group').filter((_,el)=>$(el).children('a').attr('href')==="/?topic="+topic);
    expect(parent).toHaveLength(1);
@@ -25,10 +26,11 @@ describe("hierarchical guide navigation",()=>{
    expect(section("#"+topic+"-guides .guide-index-heading").attr("href")).toBe(g.path);
   }
  });
- it("serves two distinct guide-only index pages, preserving all existing article paths",async()=>{
+ it("serves three distinct guide-only index pages, preserving all existing article paths",async()=>{
   for(const [topic,g,articles] of [
     ["immigration",guideNavigation.immigration,allImmigrationGuides],
-    ["life",guideNavigation.life,allLifeGuides]
+    ["life",guideNavigation.life,allLifeGuides],
+    ["economy",guideNavigation.economy,allEconomyGuides]
   ] as const){
    const res=await seoResponse(new Request(origin+g.path),env);
    expect(res?.status).toBe(200);

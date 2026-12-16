@@ -1,3 +1,4 @@
+import {economyGuideGroups,economyGuideTitle,economyGuideIntro,showEconomyGuides} from "../shared/economy-guides";
 import {guideNavigation,isGuideTopic} from "../shared/guide-navigation";
 import {lifeGuideGroups,lifeGuideTitle,lifeGuideIntro,showLifeGuides} from "../shared/life-guides";
 import {immigrationGuideGroups,immigrationGuideTitle,immigrationGuideIntro,showImmigrationGuides} from "../shared/immigration-guides";
@@ -181,6 +182,9 @@ function ImmigrationGuides() {
 }
 function LifeGuides() {
   return <section id="life-guides" className="newsroom-section immigration-guides" aria-labelledby="life-guide-title"><div className="section-title"><h2 id="life-guide-title"><a className="guide-index-heading" href={guideNavigation.life.path}>{lifeGuideTitle}</a></h2><a className="section-more" href={guideNavigation.life.path}>مشاهده همه ←</a></div><p className="guide-intro">{lifeGuideIntro}</p><div className="guide-groups">{lifeGuideGroups.map(group=><section key={group.title} className="guide-group"><h3>{group.title}</h3><ul>{group.guides.map(guide=><li key={guide.id}><div><a className="guide-title-link" href={guide.articlePath}>{guide.title}</a>{guide.note&&<small>{guide.note}</small>}</div><span className="guide-arrow" aria-hidden="true">←</span></li>)}</ul></section>)}</div></section>;
+}
+function EconomyGuides() {
+  return <section id="economy-guides" className="newsroom-section immigration-guides" aria-labelledby="economy-guide-title"><div className="section-title"><h2 id="economy-guide-title"><a className="guide-index-heading" href={guideNavigation.economy.path}>{economyGuideTitle}</a></h2><a className="section-more" href={guideNavigation.economy.path}>مشاهده همه ←</a></div><p className="guide-intro">{economyGuideIntro}</p>{economyGuideGroups.length?<div className="guide-groups">{economyGuideGroups.map(group=><section key={group.title} className="guide-group"><h3>{group.title}</h3><ul>{group.guides.map(guide=><li key={guide.id}><div><a className="guide-title-link" href={guide.articlePath}>{guide.title}</a>{guide.note&&<small>{guide.note}</small>}</div><span className="guide-arrow" aria-hidden="true">←</span></li>)}</ul></section>)}</div>:<p className="guide-intro">مقالات راهنما به‌زودی به این بخش اضافه می‌شوند.</p>}</section>;
 }
 function App() {
   const [day, setDay] = useState(() => {
@@ -483,6 +487,7 @@ function App() {
           )}
           {!detail&&showImmigrationGuides({...browseState(new URL(location.href)),topic:tab,city,day})&&<ImmigrationGuides/>}
           {!detail&&showLifeGuides({...browseState(new URL(location.href)),topic:tab,city,day})&&<LifeGuides/>}
+          {!detail&&showEconomyGuides({...browseState(new URL(location.href)),topic:tab,city,day})&&<EconomyGuides/>}
         </div>
       </main>
       <SiteFooter />

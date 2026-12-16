@@ -9,9 +9,11 @@ import {editorialHome,isEditorialHome,navigationAvailability} from "../shared/ne
 import {validTopic} from "../shared/topics";
 import {localDay,validDay,shiftDay} from "../shared/date";
 import {SITE_ORIGIN,SITE_DESCRIPTION,articlePath,validArticleId} from "../shared/site-pages";
-import {renderDocument,articleBody,immigrationGuideArticleBody,homeBody,eventBody,catalogEventBody,infoBody,archiveBody,sitemapXml,sitemapIndex,robotsTxt,type MetaData} from "./seo-html";
+import {renderDocument,articleBody,immigrationGuideArticleBody,lifeGuideArticleBody,homeBody,eventBody,catalogEventBody,infoBody,archiveBody,sitemapXml,sitemapIndex,robotsTxt,type MetaData} from "./seo-html";
 import {allImmigrationGuides,getImmigrationGuide} from "../shared/immigration-guides";
 import {immigrationGuideContent,guidesReviewedOn} from "../shared/immigration-guide-content";
+import {allLifeGuides,getLifeGuide,lifeGuideReviewedOn} from "../shared/life-guides";
+import {lifeGuideContent} from "../shared/life-guide-content";
 const xml=(s:string)=>new Response(s,{headers:{"Content-Type":"application/xml; charset=utf-8","Cache-Control":"public, max-age=300","X-Content-Type-Options":"nosniff"}});
 const htmlHeaders={"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"strict-origin-when-cross-origin"};
 const asDay=(v:string|null)=>v&&validDay(v)?v:"";
@@ -40,7 +42,7 @@ export async function seoResponse(request:Request,env:Env):Promise<Response|null
   }
   return xml(sitemapIndex(["/sitemap-pages.xml",...[...months].map(m=>"/sitemap-"+m+".xml")]));
  }
- if(path==="/sitemap-pages.xml")return xml(sitemapXml([{path:"/"},{path:"/?city=all"},{path:"/?topic=news"},{path:"/about"},{path:"/contact"},{path:"/?topic=events"},{path:"/?archive=1"},...allImmigrationGuides.map(g=>({path:g.articlePath,lastmod:guidesReviewedOn}))]));
+ if(path==="/sitemap-pages.xml")return xml(sitemapXml([{path:"/"},{path:"/?city=all"},{path:"/?topic=news"},{path:"/about"},{path:"/contact"},{path:"/?topic=events"},{path:"/?archive=1"},...allImmigrationGuides.map(g=>({path:g.articlePath,lastmod:guidesReviewedOn})),...allLifeGuides.map(g=>({path:g.articlePath,lastmod:lifeGuideReviewedOn}))]));
  const month=/^\/sitemap-(\d{4}-\d{2})\.xml$/.exec(path)?.[1];
  if(month){
   const first=month+"-01";
@@ -64,6 +66,12 @@ export async function seoResponse(request:Request,env:Env):Promise<Response|null
   const guide=getImmigrationGuide(id),content=guide&&immigrationGuideContent[id];
   if(!guide||!content)return notFound(env);
   return page(env,immigrationGuideArticleBody(guide,content),{title:guide.title,description:content.intro,path:guide.articlePath,guide:{reviewedOn:guidesReviewedOn,sources:[...new Set([guide.source,...content.sources.map(s=>s.url)])]}},{searchState:browseState(new URL("/?topic=immigration",SITE_ORIGIN))});
+ }
+ if(path.startsWith("/guides/life/")){
+  const id=path.slice("/guides/life/".length);
+  const guide=getLifeGuide(id),content=guide&&lifeGuideContent[id];
+  if(!guide||!content)return notFound(env);
+  return page(env,lifeGuideArticleBody(guide,content),{title:guide.title,description:content.intro,path:guide.articlePath,guide:{reviewedOn:lifeGuideReviewedOn,sources:content.sources.map(s=>s.url)}},{searchState:browseState(new URL("/?topic=life",SITE_ORIGIN))});
  }
  if(path.startsWith("/news/")||(path==="/"&&url.searchParams.has("article"))){
   const id=path.startsWith("/news/")?path.slice(6):url.searchParams.get("article")||"";

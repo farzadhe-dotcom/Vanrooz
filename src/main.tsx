@@ -1,3 +1,4 @@
+import {lifeGuideGroups,lifeGuideTitle,lifeGuideIntro,showLifeGuides} from "../shared/life-guides";
 import {immigrationGuideGroups,immigrationGuideTitle,immigrationGuideIntro,showImmigrationGuides} from "../shared/immigration-guides";
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -176,6 +177,9 @@ function SiteInfo() { return <><a className="skip" href="#content">رفتن به
 const initialNews=(()=>{try{const node=document.getElementById("initial-news");if(!node?.textContent)return null;const data=JSON.parse(node.textContent);return {...data,editions:editionSchema.array().parse(data.editions),catalog:catalogItem.array().parse(data.catalog||[])} as {day:string;editions:Edition[];dates:string[];latest:string|null;status:string;catalog:CatalogItem[]};}catch{return null;}})();
 function ImmigrationGuides() {
   return <section id="immigration-guides" className="newsroom-section immigration-guides" aria-labelledby="immigration-guide-title"><div className="section-title"><h2 id="immigration-guide-title">{immigrationGuideTitle}</h2></div><p className="guide-intro">{immigrationGuideIntro}</p><div className="guide-groups">{immigrationGuideGroups.map(group=><section key={group.title} className="guide-group"><h3>{group.title}</h3><ul>{group.guides.map(guide=><li key={guide.id}><div><a className="guide-title-link" href={guide.articlePath}>{guide.title}</a>{guide.note&&<small>{guide.note}</small>}</div><span className="guide-arrow" aria-hidden="true">←</span></li>)}</ul></section>)}</div></section>;
+}
+function LifeGuides() {
+  return <section id="life-guides" className="newsroom-section immigration-guides" aria-labelledby="life-guide-title"><div className="section-title"><h2 id="life-guide-title">{lifeGuideTitle}</h2></div><p className="guide-intro">{lifeGuideIntro}</p><div className="guide-groups">{lifeGuideGroups.map(group=><section key={group.title} className="guide-group"><h3>{group.title}</h3><ul>{group.guides.map(guide=><li key={guide.id}><div><a className="guide-title-link" href={guide.articlePath}>{guide.title}</a>{guide.note&&<small>{guide.note}</small>}</div><span className="guide-arrow" aria-hidden="true">←</span></li>)}</ul></section>)}</div></section>;
 }
 function App() {
   const [day, setDay] = useState(() => {
@@ -473,6 +477,7 @@ function App() {
             </>
           )}
           {!detail&&showImmigrationGuides({...browseState(new URL(location.href)),topic:tab,city,day})&&<ImmigrationGuides/>}
+          {!detail&&showLifeGuides({...browseState(new URL(location.href)),topic:tab,city,day})&&<LifeGuides/>}
         </div>
       </main>
       <SiteFooter />

@@ -16,7 +16,7 @@ export function navigationAvailability(editions:Edition[],catalog:CatalogItem[]=
 }
 export function topicPath(id:Topic){return id==="all"?"/":browsePath({topic:id});}
 export const topicLabel=(id:Topic)=>topics.find(x=>x[0]===id)![1];
-export const menuRegions:Region[]=["vancouver","bc","ontario","toronto","alberta","quebec","other"];
+export const menuRegions:Region[]=["vancouver","bc","ontario","toronto","alberta","quebec","montreal","other"];
 export type HomeSection={title:string;path:string;articles:Article[];kind:"headlines"|"local"|"topic"};
 export function editorialHome(editions:Edition[],catalog:CatalogItem[]=[],now=new Date()){
  const all=orderedNews(editions),seen=new Set<string>(),sections:HomeSection[]=[];

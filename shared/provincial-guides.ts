@@ -1,7 +1,8 @@
+import {quebecGuides} from "./quebec-guides";
 import type {GuideTopic} from "./guide-navigation";
 import type {LifeGuideContent} from "./life-guide-content";
 
-export const provinceNames={bc:"بریتیش کلمبیا",on:"انتاریو",ab:"آلبرتا"} as const;
+export const provinceNames={bc:"بریتیش کلمبیا",on:"انتاریو",ab:"آلبرتا",qc:"کبک"} as const;
 type Province=keyof typeof provinceNames;
 type Scope=Province|"national"|"regional";
 export const provincialReviewedOn="2026-12-15";
@@ -178,14 +179,16 @@ export const provincialGuides:ProvincialGuide[]=[
  ["خانواده و کودک","BC Family Benefit برای خانواده‌های دارای فرزند مشمول و واجد شرایط درآمدی است؛ مبلغ آن با سال و وضعیت خانوار تفاوت دارد."],
  ["اجاره و مالیات","اعتبار مالیاتی مستأجران استان را با شرایط سکونت، درآمد و اجاره واجد شرایط در سال مربوط بررسی کنید. نگهداری قرارداد و رسیدها برای اثبات شرایط مهم است."],
  ["پیگیری","اظهارنامه مالیاتی، اطلاعات خانوار و نشانی را به‌روز کنید. ارقام و اعتبارهای مصوب سال را از منبع رسمی بررسی کنید؛ دریافت مزایای فدرال به معنی دریافت همه مزایای استانی نیست."]],[["BC Budget and Fiscal Plan 2026","https://www.bcbudget.gov.bc.ca/2026/pdf/2026_Budget_and_Fiscal_Plan.pdf"],["CRA — Child and family benefits","https://www.canada.ca/en/revenue-agency/services/child-family-benefits.html"]]),
+ ...quebecGuides,
 ];
 const bcLife=new Set(["renting-home","tenant-rights","utilities-internet","msp","family-doctor","urgent-care","pharmacare","driver-licence","car-insurance","public-transit","school-registration","child-care","libraries-community"]);
 const bcEconomy=new Set(["apprenticeship","employment-standards","termination","workplace-safety"]);
-const regionalImmigration=new Set(["atlantic","rural","francophone-community","quebec-skilled"]);
+const regionalImmigration=new Set(["atlantic","rural","francophone-community"]);
 export function guideScope(topic:GuideTopic,id:string):Scope{
  const added=provincialGuides.find(g=>g.topic===topic&&g.id===id);
  if(added)return added.province;
  if(topic==="life"&&bcLife.has(id)||topic==="economy"&&bcEconomy.has(id)||topic==="immigration"&&id==="entrepreneur")return "bc";
+ if(topic==="immigration"&&id==="quebec-skilled")return "qc";
  if(topic==="immigration"&&regionalImmigration.has(id))return "regional";
  return "national";
 }
@@ -204,6 +207,6 @@ type ListGroup={title:string;guides:ListEntry[]};
 export function organizedGuideGroups(topic:GuideTopic,base:ListGroup[]):ListGroup[]{
  const tag=(g:ListEntry)=>({...g,note:[scopeLabel(topic,g.id),g.note].filter(Boolean).join(" · ")});
  const national=base.map(g=>({title:"سراسری کانادا | "+g.title,guides:g.guides.filter(g=>guideScope(topic,g.id)==="national").map(tag)})).filter(g=>g.guides.length);
- const grouped=(["bc","on","ab","regional"] as Scope[]).map(scope=>({title:scope==="regional"?"سایر مسیرهای منطقه‌ای":scope==="national"?"سراسری کانادا":provinceNames[scope],guides:[...base.flatMap(g=>g.guides).filter(g=>guideScope(topic,g.id)===scope).map(tag),...provincialGuides.filter(g=>g.topic===topic&&g.province===scope).map(g=>({id:g.id,title:g.title,articlePath:g.articlePath,note:scopeLabel(topic,g.id)}))]})).filter(g=>g.guides.length);
+ const grouped=(["bc","on","ab","qc","regional"] as Scope[]).map(scope=>({title:scope==="regional"?"سایر مسیرهای منطقه‌ای":scope==="national"?"سراسری کانادا":provinceNames[scope],guides:[...base.flatMap(g=>g.guides).filter(g=>guideScope(topic,g.id)===scope).map(tag),...provincialGuides.filter(g=>g.topic===topic&&g.province===scope).map(g=>({id:g.id,title:g.title,articlePath:g.articlePath,note:scopeLabel(topic,g.id)}))]})).filter(g=>g.guides.length);
  return [...national,...grouped];
 }

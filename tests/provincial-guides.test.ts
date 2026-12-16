@@ -7,9 +7,9 @@ const origin="https://parsivancouver.com";
 const shell='<!doctype html><html lang="fa" dir="rtl"><head><title>old</title></head><body><div id="root"></div></body></html>';
 const env={ASSETS:{fetch:async()=>new Response(shell)}} as unknown as Env;
 describe("provincial guides",()=>{
- it("adds unique articles for each of three provinces and topics",()=>{
+ it("adds unique articles for each of four provinces and topics",()=>{
   expect(new Set(provincialGuides.map(g=>g.articlePath)).size).toBe(provincialGuides.length);
-  for(const topic of ["immigration","life","economy"] as const)for(const province of ["bc","on","ab"] as const){
+  for(const topic of ["immigration","life","economy"] as const)for(const province of ["bc","on","ab","qc"] as const){
    if(topic==="life"&&province==="bc")continue; // existing 13 BC articles
    expect(provincialGuides.some(g=>g.topic===topic&&g.province===province)).toBe(true);
   }

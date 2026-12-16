@@ -19,7 +19,7 @@ export function localDirectoryBody(standalone=false){
 }
 export function localCityBody(city:ServiceCity,standalone=false){
  const title=localCityTitle(city),p=localCityPath(city);
- return '<section id="local-directory-'+city+'" class="newsroom-section immigration-guides local-directory city-local-directory" aria-labelledby="local-directory-'+city+'-title">'+(standalone?link(localDirectoryPath,"همه شهرها و راهنماها ←","back"):"")+heading(title,"local-directory-"+city+"-title",standalone,p)+topicList()+(standalone?link(serviceCityPath(city),"راهنمای خدمات و امکانات شهری "+regionLabel(city)+" ←","back"):"")+'</section>';
+ return '<section id="local-directory-'+city+'" class="newsroom-section immigration-guides local-directory city-local-directory" aria-labelledby="local-directory-'+city+'-title">'+(standalone?link(localDirectoryPath,"همه شهرها و راهنماها ←","back"):"")+heading(title,"local-directory-"+city+"-title",standalone,p)+topicList(city)+(standalone?link(serviceCityPath(city),"راهنمای خدمات و امکانات شهری "+regionLabel(city)+" ←","back"):"")+'</section>';
 }
 const topicIntros:Record<LocalTopic,string>={
  businesses:"فهرست اولیه کسب‌وکارهایی که خدمات یا محصولات ایرانی و فارسی‌زبان دارند؛ این معرفی به معنی تأیید کیفیت، مالکیت ایرانی یا تبلیغ پولی نیست.",

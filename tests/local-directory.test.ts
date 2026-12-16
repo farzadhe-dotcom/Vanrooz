@@ -27,7 +27,7 @@ describe("local directory",()=>{
   for(const city of cityServiceIds){
    expect($(".menu-panel a[href='"+localCityPath(city)+"']").hasClass("region-grandchild")).toBe(true);
    expect(load(homeBody([],[],new URL("/?city="+city,origin)))(".city-local-directory .guide-title-link")).toHaveLength(6);
-   const $city=await get(localCityPath(city));expect($city("h1").text()).toBe(localCityTitle(city));expect($city(".local-topic-list .guide-title-link")).toHaveLength(6);
+   const $city=await get(localCityPath(city));expect($city("h1").text()).toBe(localCityTitle(city));expect($city(".local-topic-list .guide-title-link")).toHaveLength(6);for(const [topic] of localTopics)expect($city(".local-topic-list a[href='"+localCityTopicPath(city,topic)+"']")).toHaveLength(1);
   }
   expect(load(homeBody([],[],new URL("/",origin)))("#local-directory")).toHaveLength(1);
  });

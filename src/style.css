@@ -914,3 +914,6 @@ header{position:relative}.site-menu{position:absolute;top:50%;inset-inline-start
 .guide-index-page .section-title h1{font-size:clamp(23px,4vw,32px);line-height:1.6;margin:0}
 .guide-index-heading:focus-visible{outline:2px solid var(--red);outline-offset:3px}
 @media(max-width:700px){.guide-nav-dropdown summary{min-width:30px}.newsroom-nav .ssr-topics .guide-nav-panel>a{font-size:12px}.newsroom-nav .ssr-topics:has(.guide-nav-dropdown[open]){padding-bottom:73px}}
+
+/* An editorial link belongs to the local news block, not the primary navigation. */
+.vancouver-guide-entry{border-top:1px solid var(--line);padding:12px 0 0;margin-top:8px}.vancouver-guide-entry a{display:inline-flex;align-items:center;min-height:44px;white-space:normal;font-size:15px}.vancouver-guide-entry a:hover{text-decoration:underline}

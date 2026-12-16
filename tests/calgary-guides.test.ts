@@ -22,7 +22,7 @@ describe("Calgary travel guides",()=>{
   expect(home(".home-guide-links")).toHaveLength(0);
   expect(home(".menu-panel a.region-child").filter((_,el)=>home(el).attr("href")===calgaryGuidePath)).toHaveLength(1);
   expect(home(".menu-panel a.region-child").filter((_,el)=>home(el).attr("href")===calgaryGuidePath).prev().attr("href")).toBe("/?city=calgary");
-  expect(home('.menu-panel a[href="/?city=calgary"]').prev().attr("href")).toBe("/?city=alberta");
+  expect(home('.menu-panel a[href="/?city=calgary"]').closest('details[data-region="alberta"]')).toHaveLength(1);
  });
  it("publishes a dedicated index, all Persian article pages, English sources, canonicals and sitemap",async()=>{
   expect(allCalgaryGuides.length).toBe(27);

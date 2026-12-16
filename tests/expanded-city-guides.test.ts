@@ -35,6 +35,7 @@ describe("expanded city collections",()=>{
    const parentLink=$('.menu-panel a[href="/?city='+addedCityParent(id)+'"]');
    expect(cityLink.hasClass("region-child")).toBe(true);
    expect(parentLink.hasClass("region-child")).toBe(false);
+   expect(cityLink.closest('details[data-region="'+addedCityParent(id)+'"]')).toHaveLength(1);
    expect(links.indexOf(cityLink[0])).toBeGreaterThan(links.indexOf(parentLink[0]));
    expect(cityLink.next().attr("href")).toBe(addedGuidePath(id));
    expect(cityLink.next().hasClass("region-grandchild")).toBe(true);

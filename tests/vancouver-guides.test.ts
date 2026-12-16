@@ -24,8 +24,8 @@ describe("Vancouver travel guides",()=>{
   expect(home(".menu-panel a.region-child").filter((_,el)=>home(el).attr("href")===vancouverGuidePath).prev().attr("href")).toBe("/?city=vancouver");
   const metroLink=home('.menu-panel a[href="/?city=vancouver"]');
   expect(metroLink.hasClass("region-child")).toBe(true);
-  expect(metroLink.prev().attr("href")).toBe("/?city=bc");
-  expect(metroLink.prev().hasClass("region-child")).toBe(false);
+  expect(metroLink.closest('details[data-region="bc"]')).toHaveLength(1);
+  expect(metroLink.closest('details[data-region="bc"]').find('a[href="/?city=bc"]').hasClass("region-child")).toBe(false);
   expect(metroLink.next().hasClass("region-grandchild")).toBe(true);
 
  });

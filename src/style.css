@@ -957,3 +957,36 @@ header{position:relative}.site-menu{position:absolute;top:50%;inset-inline-start
 .local-data-table a{color:var(--red)}
 @media(min-width:800px){.local-topic-list ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}}
 @media(max-width:500px){.local-data-table th,.local-data-table td{padding:8px 6px;font-size:12px}.local-listing{padding:12px}.local-listing h3{font-size:17px}}
+
+/* Parsi Vancouver navigation: compact left-side drawer, RTL content. */
+.header-actions{left:clamp(12px,3vw,40px);right:auto;inset-inline-end:auto;inset-inline-start:auto;top:0;bottom:0;transform:none;direction:ltr}
+.header-actions{left:clamp(12px,3vw,40px)}
+.header-actions .site-search{direction:rtl}
+.header-search-panel{left:0;right:auto;inset-inline-start:auto;inset-inline-end:auto;top:calc(50% + 29px);direction:rtl}
+.header-search-panel{left:0}
+header .masthead{padding-left:clamp(116px,12vw,162px)}
+.site-menu>summary{font-family:inherit}
+.site-menu .drawer-backdrop{position:fixed;inset:0;background:rgba(21,23,27,.53);z-index:100;cursor:pointer;width:100%;height:100%;border:0;border-radius:0}
+.header-actions:has(.site-menu[open]){z-index:200}
+.header-actions .site-menu .menu-panel{position:fixed;inset:0 auto 0 0;width:min(390px,calc(100vw - 24px));min-width:0;height:100vh;height:100dvh;max-height:none;overflow-y:auto;overscroll-behavior:contain;background:#fff;z-index:101;border:0;border-radius:0;box-shadow:10px 0 30px #10121626;padding:0 0 20px;direction:rtl;animation:drawer-enter .18s ease-out}
+@keyframes drawer-enter{from{transform:translateX(-100%)}to{transform:translateX(0)}}
+@media(prefers-reduced-motion:reduce){.header-actions .site-menu .menu-panel{animation:none}}
+body:has(.site-menu[open]){overflow:hidden}
+.drawer-heading{position:sticky;top:0;z-index:1;background:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px;padding:10px 20px;border-top:5px solid var(--red);border-bottom:1px solid var(--line);font-size:17px}
+.drawer-close{cursor:pointer;min-height:44px;min-width:44px;font-size:30px;border:1px solid var(--line);border-radius:5px;line-height:1;display:grid;place-items:center}
+.drawer-close:hover{background:#f5f5f6;color:var(--red)}
+.drawer-group{padding:0 16px 12px}
+.drawer-group .menu-group-label{margin:0;border:0;padding:17px 9px 7px;color:#626368;font-size:12px}
+.drawer-group+.drawer-group{border-top:1px solid var(--line)}
+.menu-panel .drawer-group a,.site-menu .drawer-branch>summary{display:flex;align-items:center;min-height:44px;padding:9px 10px;color:#202124;font:inherit;font-size:15px;line-height:1.6;white-space:normal;text-align:right;border:0;background:none;border-radius:3px;margin:0}
+.menu-panel .drawer-group a:hover,.site-menu .drawer-branch>summary:hover{background:#f3f3f4;color:var(--red)}
+.site-menu .drawer-branch>summary{justify-content:space-between;gap:12px;font-weight:700}
+.drawer-chevron{width:9px;height:9px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);margin-left:4px;flex:none}
+.drawer-branch[open]>summary>.drawer-chevron{transform:rotate(135deg)}
+.drawer-branch[open]>summary{color:var(--red)}
+.drawer-children{margin:0 12px 5px 0;padding:0 9px 0 0;border-right:2px solid #e3e3e5}
+.menu-panel .drawer-children a.region-grandchild{font-size:13px;color:#404244}
+.menu-panel .drawer-children a.region-child{border:0;margin:0}
+.drawer-children .drawer-branch>summary{font-size:14px}
+.site-menu .drawer-branch summary:focus-visible,.site-menu .drawer-close:focus-visible,.menu-panel a:focus-visible{outline:2px solid var(--red);outline-offset:-2px}
+@media(max-width:700px){.header-actions{left:12px;right:auto}header .masthead{padding-left:102px;padding-right:12px}.header-search-panel{top:calc(50% + 27px)}.header-actions .site-menu .menu-panel{width:min(390px,calc(100vw - 24px))}}

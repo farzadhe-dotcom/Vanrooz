@@ -18,7 +18,7 @@ describe("life in Canada guides",()=>{
  it("renders twenty linked articles after life news and remains visible without news",()=>{
   const page=html("/?topic=life");
   expect(page.indexOf(article.headline)).toBeGreaterThan(-1);
-  expect(page.indexOf(article.headline)).toBeLessThan(page.indexOf(lifeGuideTitle));
+  expect(page.indexOf(article.headline)).toBeLessThan(page.indexOf('id="life-guides"'));
   expect(allLifeGuides).toHaveLength(20);
   expect(new Set(allLifeGuides.map(g=>g.id)).size).toBe(20);
   const $=loadHtml(page);

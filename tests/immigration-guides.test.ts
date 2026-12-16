@@ -16,7 +16,7 @@ describe("immigration guides",()=>{
  it("renders nineteen linked Persian articles after immigration news",()=>{
   const page=html("/?topic=immigration");
   expect(page).toContain("اخبار مهاجرت");
-  expect(page.indexOf(article.headline)).toBeLessThan(page.indexOf(immigrationGuideTitle));
+  expect(page.indexOf(article.headline)).toBeLessThan(page.indexOf('id="immigration-guides"'));
   expect(page).toContain("برای مطالعه شرایط، مدارک و مراحل اقدام روی هر عنوان بزنید");
   const guides=immigrationGuideGroups.flatMap(group=>group.guides);
   expect(guides).toHaveLength(19);

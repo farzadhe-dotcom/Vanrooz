@@ -891,3 +891,28 @@ header{position:relative}.site-menu{position:absolute;top:50%;inset-inline-start
 .guide-official-sources li a{color:var(--red);font-size:14px;text-decoration:underline;text-underline-offset:3px}
 .guide-official-sources p{margin:15px 0 0;line-height:1.9;font-size:13px;color:var(--muted)}
 @media(max-width:700px){.immigration-guide-reader .guide-article-section li{font-size:15px}.guide-official-sources{padding:13px}}
+
+/* Nested guides: the main topics stay horizontally scrollable on mobile.
+   Native disclosure opens below just its topic, without JavaScript or clipping. */
+.newsroom-nav .ssr-topics{align-items:flex-start}
+.guide-nav-group{display:flex;align-items:center;flex:0 0 auto;position:relative}
+.guide-nav-group[data-guide-active=true]>a{color:var(--red);font-weight:800;border-bottom-color:var(--red)}
+.guide-nav-dropdown{flex:none}
+.guide-nav-dropdown summary{display:flex;align-items:center;justify-content:center;cursor:pointer;list-style:none;min-width:32px;min-height:44px;color:var(--muted);font-size:16px;border:0;padding:0 4px}
+.guide-nav-dropdown summary::-webkit-details-marker{display:none}
+.guide-nav-dropdown[open] summary{color:var(--red)}
+.guide-nav-dropdown[open] summary span{transform:rotate(180deg)}
+.guide-nav-dropdown summary:focus-visible{outline:2px solid var(--red);outline-offset:-3px;border-radius:4px}
+.newsroom-nav .ssr-topics:has(.guide-nav-dropdown[open]){padding-bottom:77px}
+.guide-nav-panel{position:absolute;top:100%;inset-inline:0;background:#fff;border:1px solid var(--line);border-top:2px solid var(--red);box-shadow:0 3px 10px #20212415;border-radius:0 0 4px 4px;z-index:5}
+.newsroom-nav .ssr-topics .guide-nav-panel>a{padding:9px 7px;white-space:normal;min-height:44px;font-size:13px;line-height:1.55;overflow-wrap:normal;font-weight:700;color:#404244;border-bottom:0}
+.newsroom-nav .ssr-topics .guide-nav-panel>a:hover,.newsroom-nav .ssr-topics .guide-nav-panel>a:focus-visible,.newsroom-nav .ssr-topics .guide-nav-panel>a[aria-current=page]{color:var(--red);background:#fdf4f5}
+.home-guide-links{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
+.home-guide-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:9px 15px;border:1px solid var(--line);border-inline-start:3px solid var(--red);border-radius:4px;background:#fff;color:#404244;font-size:14px;font-weight:750}
+.home-guide-link:hover,.guide-index-heading:hover{color:var(--red)}
+.guide-index-page{max-width:940px;margin:0 auto 30px}
+.guide-index-page>.back{display:inline-block;color:var(--red);font-weight:700;font-size:14px;margin:2px 0 8px}
+.guide-index-page .immigration-guides{margin-top:12px}
+.guide-index-page .section-title h1{font-size:clamp(23px,4vw,32px);line-height:1.6;margin:0}
+.guide-index-heading:focus-visible,.home-guide-link:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+@media(max-width:700px){.home-guide-link{font-size:12px;flex:1;text-align:center;padding:8px 6px}.home-guide-links{gap:6px;margin-bottom:16px}.guide-nav-dropdown summary{min-width:30px}.newsroom-nav .ssr-topics .guide-nav-panel>a{font-size:12px}.newsroom-nav .ssr-topics:has(.guide-nav-dropdown[open]){padding-bottom:73px}}

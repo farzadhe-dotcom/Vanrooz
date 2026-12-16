@@ -990,3 +990,7 @@ body:has(.site-menu[open]){overflow:hidden}
 .drawer-children .drawer-branch>summary{font-size:14px}
 .site-menu .drawer-branch summary:focus-visible,.site-menu .drawer-close:focus-visible,.menu-panel a:focus-visible{outline:2px solid var(--red);outline-offset:-2px}
 @media(max-width:700px){.header-actions{left:12px;right:auto}header .masthead{padding-left:102px;padding-right:12px}.header-search-panel{top:calc(50% + 27px)}.header-actions .site-menu .menu-panel{width:min(390px,calc(100vw - 24px))}}
+/* Keep the drawer independent of the site's horizontal navigation styles. */
+.header-actions .menu-panel{overflow-x:hidden}
+header .menu-panel nav{display:block;border:0;width:100%;max-width:none;padding:0;margin:0;overflow:visible;direction:rtl}
+.menu-panel nav .drawer-group{display:block;width:100%;min-width:0}

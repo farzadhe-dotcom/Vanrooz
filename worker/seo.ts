@@ -1,3 +1,4 @@
+import {expandedCollections,allExpandedGuides,expandedReviewedOn} from "../shared/expanded-city-guides";
 import {edmontonGuidePath,edmontonGuideTitle,edmontonGuideIntro,edmontonGuideReviewedOn,allEdmontonGuides,getEdmontonGuide} from "../shared/edmonton-guides";
 import {calgaryGuidePath,calgaryGuideTitle,calgaryGuideIntro,calgaryGuideReviewedOn,allCalgaryGuides,getCalgaryGuide} from "../shared/calgary-guides";
 import {ottawaGuidePath,ottawaGuideTitle,ottawaGuideIntro,ottawaGuideReviewedOn,allOttawaGuides,getOttawaGuide} from "../shared/ottawa-guides";
@@ -16,7 +17,7 @@ import {editorialHome,isEditorialHome,navigationAvailability} from "../shared/ne
 import {validTopic} from "../shared/topics";
 import {localDay,validDay,shiftDay} from "../shared/date";
 import {SITE_ORIGIN,SITE_DESCRIPTION,articlePath,validArticleId} from "../shared/site-pages";
-import {renderDocument,articleBody,immigrationGuideArticleBody,lifeGuideArticleBody,economyGuideArticleBody,provincialGuideArticleBody,guideIndexBody,vancouverGuideIndexBody,vancouverGuideArticleBody,torontoGuideIndexBody,torontoGuideArticleBody,montrealGuideIndexBody,montrealGuideArticleBody,ottawaGuideIndexBody,ottawaGuideArticleBody,calgaryGuideIndexBody,calgaryGuideArticleBody,edmontonGuideIndexBody,edmontonGuideArticleBody,homeBody,eventBody,catalogEventBody,infoBody,archiveBody,sitemapXml,sitemapIndex,robotsTxt,type MetaData} from "./seo-html";
+import {renderDocument,articleBody,immigrationGuideArticleBody,lifeGuideArticleBody,economyGuideArticleBody,provincialGuideArticleBody,guideIndexBody,vancouverGuideIndexBody,vancouverGuideArticleBody,torontoGuideIndexBody,torontoGuideArticleBody,montrealGuideIndexBody,montrealGuideArticleBody,ottawaGuideIndexBody,ottawaGuideArticleBody,calgaryGuideIndexBody,calgaryGuideArticleBody,edmontonGuideIndexBody,edmontonGuideArticleBody,expandedIndexBody,expandedArticleBody,homeBody,eventBody,catalogEventBody,infoBody,archiveBody,sitemapXml,sitemapIndex,robotsTxt,type MetaData} from "./seo-html";
 import {allImmigrationGuides,getImmigrationGuide} from "../shared/immigration-guides";
 import {immigrationGuideContent,guidesReviewedOn} from "../shared/immigration-guide-content";
 import {allLifeGuides,getLifeGuide,lifeGuideReviewedOn} from "../shared/life-guides";
@@ -52,7 +53,7 @@ export async function seoResponse(request:Request,env:Env):Promise<Response|null
   }
   return xml(sitemapIndex(["/sitemap-pages.xml",...[...months].map(m=>"/sitemap-"+m+".xml")]));
  }
- if(path==="/sitemap-pages.xml")return xml(sitemapXml([{path:"/"},{path:"/?city=all"},{path:"/?topic=news"},{path:"/about"},{path:"/contact"},{path:"/?topic=events"},{path:"/?archive=1"},...Object.values(guideNavigation).map(g=>({path:g.path})),...allImmigrationGuides.map(g=>({path:g.articlePath,lastmod:guidesReviewedOn})),...allLifeGuides.map(g=>({path:g.articlePath,lastmod:lifeGuideReviewedOn})),...allEconomyGuides.map(g=>({path:g.articlePath,lastmod:economyGuideReviewedOn})),...provincialGuides.map(g=>({path:g.articlePath,lastmod:provincialReviewedOn})),{path:vancouverGuidePath,lastmod:vancouverGuideReviewedOn},...allVancouverGuides.map(g=>({path:g.articlePath,lastmod:vancouverGuideReviewedOn})), {path:torontoGuidePath,lastmod:torontoGuideReviewedOn},...allTorontoGuides.map(g=>({path:g.articlePath,lastmod:torontoGuideReviewedOn})),{path:montrealGuidePath,lastmod:montrealGuideReviewedOn},...allMontrealGuides.map(g=>({path:g.articlePath,lastmod:montrealGuideReviewedOn})),{path:ottawaGuidePath,lastmod:ottawaGuideReviewedOn},...allOttawaGuides.map(g=>({path:g.articlePath,lastmod:ottawaGuideReviewedOn})),{path:calgaryGuidePath,lastmod:calgaryGuideReviewedOn},...allCalgaryGuides.map(g=>({path:g.articlePath,lastmod:calgaryGuideReviewedOn})),{path:edmontonGuidePath,lastmod:edmontonGuideReviewedOn},...allEdmontonGuides.map(g=>({path:g.articlePath,lastmod:edmontonGuideReviewedOn}))]));
+ if(path==="/sitemap-pages.xml")return xml(sitemapXml([{path:"/"},{path:"/?city=all"},{path:"/?topic=news"},{path:"/about"},{path:"/contact"},{path:"/?topic=events"},{path:"/?archive=1"},...Object.values(guideNavigation).map(g=>({path:g.path})),...allImmigrationGuides.map(g=>({path:g.articlePath,lastmod:guidesReviewedOn})),...allLifeGuides.map(g=>({path:g.articlePath,lastmod:lifeGuideReviewedOn})),...allEconomyGuides.map(g=>({path:g.articlePath,lastmod:economyGuideReviewedOn})),...provincialGuides.map(g=>({path:g.articlePath,lastmod:provincialReviewedOn})),{path:vancouverGuidePath,lastmod:vancouverGuideReviewedOn},...allVancouverGuides.map(g=>({path:g.articlePath,lastmod:vancouverGuideReviewedOn})), {path:torontoGuidePath,lastmod:torontoGuideReviewedOn},...allTorontoGuides.map(g=>({path:g.articlePath,lastmod:torontoGuideReviewedOn})),{path:montrealGuidePath,lastmod:montrealGuideReviewedOn},...allMontrealGuides.map(g=>({path:g.articlePath,lastmod:montrealGuideReviewedOn})),{path:ottawaGuidePath,lastmod:ottawaGuideReviewedOn},...allOttawaGuides.map(g=>({path:g.articlePath,lastmod:ottawaGuideReviewedOn})),{path:calgaryGuidePath,lastmod:calgaryGuideReviewedOn},...allCalgaryGuides.map(g=>({path:g.articlePath,lastmod:calgaryGuideReviewedOn})),{path:edmontonGuidePath,lastmod:edmontonGuideReviewedOn},...allEdmontonGuides.map(g=>({path:g.articlePath,lastmod:edmontonGuideReviewedOn})),...expandedCollections.map(c=>({path:c.path,lastmod:expandedReviewedOn})),...allExpandedGuides.map(g=>({path:g.articlePath,lastmod:expandedReviewedOn}))]));
  const month=/^\/sitemap-(\d{4}-\d{2})\.xml$/.exec(path)?.[1];
  if(month){
   const first=month+"-01";
@@ -117,6 +118,15 @@ export async function seoResponse(request:Request,env:Env):Promise<Response|null
   const guide=getEdmontonGuide(path);
   if(!guide)return notFound(env);
   return page(env,edmontonGuideArticleBody(guide),{title:guide.title,description:guide.content.intro,path:guide.articlePath,guide:{reviewedOn:edmontonGuideReviewedOn,sources:guide.content.sources.map(s=>s.url)}},{searchState:browseState(new URL("/?city=edmonton",SITE_ORIGIN))});
+ }
+ const expanded=expandedCollections.find(c=>path===c.path||path.startsWith(c.path+"/"));
+ if(expanded){
+  if(path===expanded.path+"/")return Response.redirect(SITE_ORIGIN+expanded.path,301);
+  const searchState=browseState(new URL("/?city="+expanded.city,SITE_ORIGIN));
+  if(path===expanded.path)return page(env,expandedIndexBody(expanded),{title:expanded.title,description:expanded.intro,path:expanded.path},{searchState});
+  const guide=expanded.guides.find(g=>g.articlePath===path);
+  if(!guide)return notFound(env);
+  return page(env,expandedArticleBody(guide),{title:guide.title,description:guide.content.intro,path:guide.articlePath,guide:{reviewedOn:expandedReviewedOn,sources:guide.content.sources.map(s=>s.url)}},{searchState});
  }
  const provincial=provincialGuides.find(g=>g.articlePath===path);
  if(provincial)return page(env,provincialGuideArticleBody(provincial),{title:provincial.title,description:provincial.content.intro,path:provincial.articlePath,guide:{reviewedOn:provincialReviewedOn,sources:provincial.content.sources.map(s=>s.url)}},{activeGuide:provincial.topic,searchState:browseState(new URL("/?topic="+provincial.topic,SITE_ORIGIN))});

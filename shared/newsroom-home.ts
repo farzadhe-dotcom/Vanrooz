@@ -16,7 +16,7 @@ export function navigationAvailability(editions:Edition[],catalog:CatalogItem[]=
 }
 export function topicPath(id:Topic){return id==="all"?"/":browsePath({topic:id});}
 export const topicLabel=(id:Topic)=>topics.find(x=>x[0]===id)![1];
-export const menuRegions:Region[]=["bc","vancouver","ontario","toronto","ottawa","alberta","calgary","edmonton","quebec","montreal","other"];
+export const menuRegions:Region[]=["bc","vancouver","victoria","kelowna","nanaimo","ontario","toronto","ottawa","hamilton","london","kitchener-waterloo","windsor","alberta","calgary","edmonton","quebec","montreal","quebec-city","manitoba","winnipeg","saskatchewan","saskatoon","regina","nova-scotia","halifax","new-brunswick","moncton","fredericton","newfoundland-labrador","st-johns","other"];
 export type HomeSection={title:string;path:string;articles:Article[];kind:"headlines"|"local"|"topic"};
 export function editorialHome(editions:Edition[],catalog:CatalogItem[]=[],now=new Date()){
  const all=orderedNews(editions),seen=new Set<string>(),sections:HomeSection[]=[];

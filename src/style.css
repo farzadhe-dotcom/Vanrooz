@@ -919,3 +919,6 @@ header{position:relative}.site-menu{position:absolute;top:50%;inset-inline-start
 .vancouver-guide-entry{border-top:1px solid var(--line);padding:12px 0 0;margin-top:8px}.vancouver-guide-entry a{display:inline-flex;align-items:center;min-height:44px;white-space:normal;font-size:15px}.vancouver-guide-entry a:hover{text-decoration:underline}
 
 .menu-panel a.region-grandchild{margin-inline-start:30px}
+
+/* Long regional menus must stay within the reachable viewport. */
+.region-menu{max-height:min(65vh,520px);overflow:auto}.region-menu a.region-child{margin-inline-start:12px;border-inline-start:2px solid var(--line)}

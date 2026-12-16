@@ -1,9 +1,10 @@
 import type {Article,Edition} from "./schema";
-import {articleRegions,matchesRegion,validRegion,type Region} from "./regions";
+import {articleRegions,matchesRegion,validRegion,regionLabel,type Region} from "./regions";
 import {matchesTopic,validTopic} from "./topics";
 import {validDay} from "./date";
 import {mergeNews} from "./feed";
-export const provinceOptions=[["all","همه‌ی کانادا"],["vancouver","مترو ونکوور"],["bc","بریتیش کلمبیا"],["ontario","انتاریو"],["toronto","تورنتو بزرگ"],["ottawa","اتاوا"],["alberta","آلبرتا"],["calgary","کلگری"],["edmonton","ادمونتون"],["quebec","کبک"],["montreal","مونترال بزرگ"],["other","سایر"]] as const;
+const regionalOrder:Region[]=["vancouver","bc","victoria","kelowna","nanaimo","ontario","toronto","ottawa","hamilton","london","kitchener-waterloo","windsor","alberta","calgary","edmonton","quebec","montreal","quebec-city","manitoba","winnipeg","saskatchewan","saskatoon","regina","nova-scotia","halifax","new-brunswick","moncton","fredericton","newfoundland-labrador","st-johns","other"];
+export const provinceOptions:[Region,string][]=[["all","همه‌ی کانادا"],...regionalOrder.map((id):[Region,string]=>[id,id==="other"?"سایر":regionLabel(id)])];
 export const pageSize=12;
 export function browseRegion(raw:string|null,day=""):Region{return raw===null||raw===""?"all":validRegion(raw);}
 export function browseMatches(a:Article,city:Region){return city==="vancouver"?articleRegions(a).has("bc")||articleRegions(a).has("vancouver"):matchesRegion(a,city);}

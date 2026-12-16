@@ -11,7 +11,7 @@
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*", "/", "/index.html", "/news/*", "/guides/immigration", "/guides/immigration/*", "/guides/economy", "/guides/economy/*", "/guides/life", "/guides/life/*", "/guides/vancouver", "/guides/vancouver/*", "/guides/toronto", "/guides/toronto/*", "/guides/montreal", "/guides/montreal/*", "/guides/ottawa", "/guides/ottawa/*", "/guides/calgary", "/guides/calgary/*", "/about", "/contact", "/robots.txt", "/sitemap*.xml"]
+    "run_worker_first": ["/api/*", "/", "/index.html", "/news/*", "/guides/immigration", "/guides/immigration/*", "/guides/economy", "/guides/economy/*", "/guides/life", "/guides/life/*", "/guides/vancouver", "/guides/vancouver/*", "/guides/toronto", "/guides/toronto/*", "/guides/montreal", "/guides/montreal/*", "/guides/ottawa", "/guides/ottawa/*", "/guides/calgary", "/guides/calgary/*", "/guides/edmonton", "/guides/edmonton/*", "/about", "/contact", "/robots.txt", "/sitemap*.xml"]
   },
   "workflows": [
     {

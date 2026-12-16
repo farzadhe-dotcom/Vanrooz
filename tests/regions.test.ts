@@ -37,3 +37,14 @@ it("keeps Calgary in Alberta and separates it from Edmonton and other provinces"
  expect(matchesRegion(story("خبر ادمونتون","edmonton"),"calgary")).toBe(false);
  expect(matchesRegion(story("خبر ادمونتون","edmonton"),"alberta")).toBe(true);
 });
+
+it("has an independent Edmonton region under Alberta but not Calgary",()=>{
+ expect(validRegion("edmonton")).toBe("edmonton");
+ const a=story("خبر محلی ادمونتون","edmonton");
+ expect(matchesRegion(a,"edmonton")).toBe(true);
+ expect(matchesRegion(a,"alberta")).toBe(true);
+ expect(matchesRegion(a,"calgary")).toBe(false);
+ expect(matchesRegion(story("خبر کلگری","calgary"),"edmonton")).toBe(false);
+ expect(matchesRegion(story("خبر Edmonton"),"edmonton")).toBe(true);
+ expect(matchesRegion(story("خبر استانی آلبرتا"),"edmonton")).toBe(false);
+});

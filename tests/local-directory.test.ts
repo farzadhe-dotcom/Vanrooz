@@ -1,3 +1,4 @@
+import {regionalBusinessDirectories,regionalBusinessesReviewedOn} from "../shared/regional-businesses";
 import {torontoBusinesses,torontoBusinessCategories,torontoBusinessCities} from "../shared/toronto-businesses";
 import {vancouverBusinesses,vancouverBusinessCategories,vancouverBusinessCities} from "../shared/vancouver-businesses";
 import {cityJobSearch,jobLocationId,jobCategories,municipalJobs,provincialJobs} from "../shared/city-jobs";
@@ -130,6 +131,37 @@ describe("local directory",()=>{
   for(const name of ["Tochal Restaurant","Heeva Fine Foods","Hana Hair Studio","Shamshiri","Arzon Market"])expect(torontoBusinesses.some(b=>b.name===name)).toBe(true);
   for(const [id] of torontoBusinessCategories)expect(torontoBusinesses.some(b=>b.category===id)).toBe(true);
  });
+ it("expands additional cities with bilingual, independently sourced, filterable directories",async()=>{
+  const entries=Object.entries(regionalBusinessDirectories);
+  expect(entries).toHaveLength(15);
+  let total=0;
+  for(const city of cityServiceIds){
+   const directory=regionalBusinessDirectories[city];
+   if(!directory)continue;
+   const {businesses,cities,categories}=directory;
+   total+=businesses.length;
+   expect(businesses.length).toBeGreaterThanOrEqual(4);
+   expect(localCityData[city].businesses).toBe(businesses);
+   expect(new Set(businesses.map(b=>b.name)).size).toBe(businesses.length);
+   expect(new Set(businesses.map(b=>b.url)).size).toBe(businesses.length);
+   const $=await get(localCityTopicPath(city,"businesses"));
+   expect($("[data-business-card]")).toHaveLength(businesses.length);
+   expect($("[data-business-group]")).toHaveLength(categories.length);
+   expect($("[data-business-city] option")).toHaveLength(cities.length+1);
+   expect($("[data-business-category] option")).toHaveLength(categories.length+1);
+   expect($("[data-business-count]").text()).toBe(businesses.length.toLocaleString("fa-IR"));
+   expect($("time").attr("datetime")).toBe(regionalBusinessesReviewedOn);
+   expect($('script[src="/business-directory.js"]')).toHaveLength(1);
+   for(const b of businesses){
+    expect(b.persianName).toMatch(/[آ-ی]/);
+    expect(b.url.startsWith("https://")).toBe(true);
+    expect(b.cities.every(c=>cities.some(([id])=>id===c))).toBe(true);
+    expect($("[data-business-card] a").filter((_,a)=>$(a).attr("href")===b.url)).toHaveLength(1);
+   }
+   for(const [id] of categories)expect(businesses.some(b=>b.category===id)).toBe(true);
+  }
+  expect(total).toBeGreaterThanOrEqual(200);
+ });
  it("serves each local topic and location with original sources and truthful empty states",async()=>{
   expect(directoryStats.businesses).toBeGreaterThan(20);
   for(const [topic] of localTopics){
@@ -138,7 +170,7 @@ describe("local directory",()=>{
    else expect($(".guide-title-link")).toHaveLength(21);
    for(const city of cityServiceIds){
     const d=localCityData[city],$c=await get(localCityTopicPath(city,topic));expect($c("h1").text()).toContain(localTopicTitle(topic));expect($c(".local-directory-reader")).toHaveLength(1);
-    if(topic==="businesses"){expect($c(".local-listing")).toHaveLength(d.businesses.length);if(!d.businesses.length)expect($c(".local-empty")).toHaveLength(1);for(const b of d.businesses)expect($c("a[href='"+b.url+"']").length).toBeGreaterThan(0);}
+    if(topic==="businesses"){expect($c(".local-listing")).toHaveLength(d.businesses.length);if(!d.businesses.length)expect($c(".local-empty")).toHaveLength(1);for(const b of d.businesses)expect($c("a").filter((_,a)=>$c(a).attr("href")===b.url).length).toBeGreaterThan(0);}
     if(topic==="jobs"){
      expect($c(".jobs-actions a").first().attr("href")).toBe(cityJobSearch(city));
      expect($c(".job-role-grid").first().find(".job-role-card")).toHaveLength(jobCategories.length);

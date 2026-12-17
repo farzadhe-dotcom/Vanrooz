@@ -1,3 +1,4 @@
+import {basketByCity,basketMonthly,rentDifferenceFromVancouver,latestRentRelease,basketFamilySource,q3PublishedRents} from "../shared/city-living-comparison";
 import {describe,it,expect} from "vitest";
 import {load} from "cheerio";
 import {cityServiceIds,localDirectoryPath,localDirectoryTitle,localTopicPath,localTopicTitle,localTopics,localCityPath,localCityTopicPath,localCityTitle} from "../shared/local-directory-navigation";
@@ -30,6 +31,26 @@ describe("local directory",()=>{
    const $city=await get(localCityPath(city));expect($city("h1").text()).toBe(localCityTitle(city));expect($city(".local-topic-list .guide-title-link")).toHaveLength(6);for(const [topic] of localTopics)expect($city(".local-topic-list a[href='"+localCityTopicPath(city,topic)+"']")).toHaveLength(1);
   }
   expect(load(homeBody([],[],new URL("/",origin)))("#local-directory")).toHaveLength(1);
+ });
+ it("compares official rent and basic-needs measures for all 21 cities without treating MBM as actual expenditure",async()=>{
+  const $=await get(localTopicPath("cost-of-living"));
+  expect($(".living-comparison-table tbody tr")).toHaveLength(21);
+  expect($(".living-comparison-table tbody tr").first().text()).toContain("5,363");
+  expect($(".living-latest .living-stat")).toHaveLength(4);
+  expect($('a[href="'+latestRentRelease+'"]').length).toBeGreaterThan(0);
+  expect($('a[href="'+basketFamilySource+'"]').length).toBeGreaterThan(0);
+  expect(Object.values(basketByCity).filter(b=>b.grouped)).toHaveLength(6);
+  expect(basketMonthly("vancouver")).toBe(5363);
+  expect(rentDifferenceFromVancouver("quebec-city")).toBe(1570);
+  expect(Object.keys(q3PublishedRents)).toHaveLength(4);
+  for(const city of cityServiceIds){
+   const $c=await get(localCityTopicPath(city,"cost-of-living"));
+   expect($c(".living-stat")).toHaveLength(3);
+   expect($c(".living-stat").eq(1).text()).toContain("۲۰۲۵");
+   expect($c('a[href="'+localCityTopicPath(city,"neighbourhoods")+'"]').length).toBeGreaterThan(0);
+   expect($c('a[href="'+localCityTopicPath(city,"jobs")+'"]').length).toBeGreaterThan(0);
+   expect($c(".local-listing")).toHaveLength(localCityData[city].areas.length);
+  }
  });
  it("serves each local topic and location with original sources and truthful empty states",async()=>{
   expect(directoryStats.businesses).toBeGreaterThan(20);

@@ -1002,3 +1002,21 @@ header .menu-panel nav{display:block;border:0;width:100%;max-width:none;padding:
 .menu-panel nav .drawer-group:first-child+.drawer-group{border-top:0}
 @media(max-width:380px){.menu-panel nav .drawer-group{padding-inline:12px;column-gap:6px}.menu-panel .drawer-group a,.site-menu .drawer-group>.drawer-branch>summary{font-size:13px;padding-inline:7px}.menu-panel nav .drawer-group:first-child:has(.menu-group-label){margin-inline:10px}}
 
+
+/* City living costs: comparable official indicators without a fabricated total. */
+.living-stat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0 22px}
+.living-stat{display:flex;flex-direction:column;gap:6px;background:#fff;border:1px solid var(--line);border-top:3px solid var(--red);border-radius:4px;padding:14px;min-width:0}
+.living-stat span{color:#404244;font-size:14px;font-weight:700;line-height:1.6}
+.living-stat strong{font-size:clamp(20px,4vw,30px);line-height:1.4;align-self:flex-start;color:var(--red);font-variant-numeric:tabular-nums;white-space:nowrap}
+.living-stat small,.living-comparison-table small{display:block;color:#626368;font-weight:500;font-size:12px;white-space:normal;line-height:1.5}
+.living-latest{background:#f5f5f6;border:1px solid var(--line);border-radius:5px;padding:18px;margin:20px 0}
+.living-latest h2{font-size:20px;margin:0 0 8px}.living-latest p,.living-update{font-size:14px;line-height:1.8}
+.living-latest .living-stat-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.living-latest .living-stat strong{font-size:clamp(18px,3vw,24px)}
+.living-update{border-inline-start:3px solid var(--red);padding:12px;background:#f5f5f6}
+.living-comparison-table table{min-width:580px}
+.living-comparison-table td{font-variant-numeric:tabular-nums;vertical-align:middle}
+.living-comparison-table tbody tr:nth-child(even){background:#fafafa}
+.living-rent-bar{height:5px;width:100%;max-width:112px;background:#ededee;border-radius:6px;margin:6px 0 0;overflow:hidden}
+.living-rent-bar i{display:block;height:100%;background:var(--red);border-radius:6px}
+@media(max-width:650px){.living-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.living-overview .living-stat:last-child{grid-column:1/-1}.living-stat{padding:10px}.living-stat span{font-size:12px}.living-latest{padding:12px}.living-latest .living-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

@@ -8,7 +8,7 @@ export const localDirectoryIntro="کسب‌وکارهای ایرانی، محل�
 export const localTopics=[
  ["businesses","دایرکتوری کسب‌وکارهای ایرانی و فارسی‌زبان"],
  ["neighbourhoods","معرفی محله‌ها برای سکونت"],
- ["cost-of-living","مقایسه هزینه زندگی و اجاره"],
+ ["cost-of-living","مقایسه هزینه زندگی و شرایط سکونت"],
  ["deals","تخفیف‌ها و آفرهای فروشگاهی"],
  ["jobs","فرصت‌های شغلی"],
  ["community","انجمن‌ها و اجتماعات ایرانی"],

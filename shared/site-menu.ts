@@ -28,7 +28,7 @@ export function siteMenuGroups(available:NavAvailability,legacy=false):MenuGroup
   return cities.length?{label:regionLabel(id),region:id,children:[{label:"اخبار "+regionLabel(id),path:browsePath({city:id})},...cities.map(city=>({label:regionLabel(city),region:city,children:cityItems(city)}))]}:{label:regionLabel(id),path:browsePath({city:id})};
  });
  return [
-  {title:"بخش‌های سایت",items:[...topTopics,...extraTopics].filter(id=>id==="all"||id==="immigration"||id==="economy"||id==="life"||available.topics.includes(id)).map(id=>({label:topicLabel(id),path:topicPath(id)}))},
+  {title:"دسترسی سریع",items:[...topTopics,...extraTopics].filter(id=>id==="all"||id==="immigration"||id==="economy"||id==="life"||available.topics.includes(id)).map(id=>({label:topicLabel(id),path:topicPath(id)}))},
   {title:"راهنماها",items:[...Object.values(guideNavigation).map(g=>({label:g.label,path:g.path})),{label:cityServicesTitle,path:cityServicesPath},{label:localDirectoryTitle,children:[{label:"همه راهنماهای شهری",path:localDirectoryPath},...localTopics.map(([id,label])=>({label,path:localTopicPath(id)}))]}]},
   {title:"استان‌ها و شهرها",items:regional},
   {title:"پارسی ونکوور",items:siteLinks}

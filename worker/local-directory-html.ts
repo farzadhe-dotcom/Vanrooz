@@ -1,3 +1,4 @@
+import {vancouverBusinessCategories,vancouverBusinessCities,vancouverBusinesses,vancouverBusinessesReviewedOn,type VancouverBusiness} from "../shared/vancouver-businesses";
 import {cityJobSearch,jobLocationId,jobCategories,municipalJobs,provincialJobs,jobResources,jobsReviewedOn} from "../shared/city-jobs";
 import {cityFlyer,storesForCity,canadaDealStores,dealCategories,flippHelp,flippLocationHelp} from "../shared/store-deals";
 import {basketByCity,basketMonthly,rentDifferenceFromVancouver,latestRentRelease,basketFamilySource,populationSource,basketMethodSource,q3PublishedRents,livingConsiderations} from "../shared/city-living-comparison";
@@ -25,7 +26,7 @@ export function localCityBody(city:ServiceCity,standalone=false){
  return '<section id="local-directory-'+city+'" class="newsroom-section immigration-guides local-directory city-local-directory" aria-labelledby="local-directory-'+city+'-title">'+(standalone?link(localDirectoryPath,"همه شهرها و راهنماها ←","back"):"")+heading(title,"local-directory-"+city+"-title",standalone,p)+topicList(city)+(standalone?link(serviceCityPath(city),"راهنمای خدمات و امکانات شهری "+regionLabel(city)+" ←","back"):"")+'</section>';
 }
 const topicIntros:Record<LocalTopic,string>={
- businesses:"فهرست اولیه کسب‌وکارهایی که خدمات یا محصولات ایرانی و فارسی‌زبان دارند؛ این معرفی به معنی تأیید کیفیت، مالکیت ایرانی یا تبلیغ پولی نیست.",
+ businesses:"فهرست کسب‌وکارهایی که خدمات یا محصولات ایرانی و فارسی‌زبان دارند؛ این معرفی به معنی تأیید کیفیت، مالکیت ایرانی یا تبلیغ پولی نیست.",
  neighbourhoods:"برای انتخاب محل سکونت، محله‌های مختلف را براساس رفت‌وآمد، هزینه، امکانات و شرایط قرارداد بررسی کنید. این فهرست رتبه‌بندی محله‌ها نیست.",
  "cost-of-living":"مقایسه اجاره مسکن، شاخص رسمی هزینه‌های پایه و شرایط سکونت در ۲۱ منطقه شهری کانادا؛ به همراه راهنمای هر شهر، محله‌ها، رفت‌وآمد و فرصت‌های شغلی. ارقام اجاره قیمت قطعی واحدها یا مجموع هزینه زندگی نیستند.",
  deals:"آفرهای هفتگی، فلایرها و حراج‌های فروشگاه‌های کانادا؛ شهر خود را انتخاب کنید و آخرین قیمت‌ها را همراه با تاریخ اعتبار از منبع اصلی ببینید.",
@@ -84,6 +85,17 @@ export function localTopicIndexBody(topic:LocalTopic){
 function listingCard(l:Listing){
  return '<article class="local-listing"><div class="local-listing-info"><div class="meta">'+esc(l.kind)+'</div><h3 lang="en" dir="ltr">'+esc(l.name)+'</h3><div class="local-address">'+esc(l.area)+'</div><p>'+esc(l.description)+'</p></div>'+ext(l.url,l.sourceLabel||"مشاهده منبع اصلی","local-source-link")+'</article>';
 }
+
+function vancouverBusinessCard(b:VancouverBusiness){
+ const cityNames=b.cities.map(c=>vancouverBusinessCities.find(([id])=>id===c)?.[1]||c).join("، ");
+ return '<article class="local-listing" data-business-card data-category="'+esc(b.category)+'" data-cities="'+esc(b.cities.join("|"))+'"><div class="local-listing-info"><div class="meta">'+esc(cityNames)+'</div><h3>'+esc(b.persianName)+'</h3><div class="business-english-name" dir="ltr" lang="en">'+esc(b.name)+'</div><div class="local-address" dir="auto">'+esc(b.area)+'</div><p>'+esc(b.description)+'</p></div>'+ext(b.url,b.sourceLabel||"مشاهده منبع اصلی","local-source-link")+'</article>';
+}
+function vancouverBusinessDirectory(){
+ const count=vancouverBusinesses.length.toLocaleString("fa-IR");
+ const options=(entries:readonly (readonly [string,string])[])=>entries.map(([id,label])=>'<option value="'+esc(id)+'">'+esc(label)+'</option>').join("");
+ return '<div class="business-directory" data-business-directory><p class="business-total"><strong data-business-count aria-live="polite">'+count+'</strong> کسب‌وکار و ارائه‌دهنده خدمات در مترو ونکوور</p><div class="business-filters" data-business-filter-controls hidden><label class="business-search-label">جست‌وجوی نام یا خدمات<input type="search" data-business-search placeholder="مثلاً نانوایی، حسابداری یا Cazba" autocomplete="off"></label><label>شهر<select data-business-city><option value="">همه شهرها</option>'+options(vancouverBusinessCities)+'</select></label><label>دسته‌بندی<select data-business-category><option value="">همه دسته‌ها</option>'+options(vancouverBusinessCategories)+'</select></label></div><p class="local-empty" data-business-empty hidden>موردی مطابق جست‌وجوی شما پیدا نشد. فیلترها یا عبارت جست‌وجو را تغییر دهید.</p>'+vancouverBusinessCategories.map(([category,label])=>'<section class="business-category" data-business-group><h2 class="local-subheading">'+esc(label)+'</h2><div class="business-card-grid">'+vancouverBusinesses.filter(b=>b.category===category).map(vancouverBusinessCard).join("")+'</div></section>').join("")+'<p class="local-directory-note">این فهرست کامل نیست و شامل کسب‌وکارهای مرتبط با محصولات و فرهنگ ایرانی یا ارائه‌دهندگان خدمات فارسی‌زبان است؛ مالکیت، زبان تمام کارکنان، باز بودن محل یا اعتبار مجوز حرفه‌ای تضمین نمی‌شود. پیش از مراجعه، ساعت، نشانی، زبان خدمات و برای خدمات تخصصی مجوز فرد را مستقیماً بررسی کنید. برخی معرفی‌ها به پروفایل عمومی یا منوی سفارش پیوند دارند.</p></div>';
+}
+
 const listings=(items:Listing[])=>'<div class="local-listings">'+items.map(listingCard).join("")+'</div>';
 const more=(city:ServiceCity,topic:LocalTopic)=>'<div class="local-more">'+link(localTopicPath(topic),"همین موضوع در همه شهرها ←","back")+link(localCityPath(city),"همه راهنماهای "+regionLabel(city)+" ←","back")+'</div>';
 export function localCityTopicBody(city:ServiceCity,topic:LocalTopic){
@@ -91,7 +103,7 @@ export function localCityTopicBody(city:ServiceCity,topic:LocalTopic){
  let body="";
  switch(topic){
   case "businesses":
-   body=(d.businesses.length?listings(d.businesses):'<p class="local-empty">هنوز کسب‌وکار ایرانی یا فارسی‌زبان محلی با منبع قابل بررسی برای این شهر ثبت نشده است.</p>')+'<p class="local-directory-note">فهرست در حال تکمیل است. اگر صاحب کسب‌وکار ایرانی یا ارائه‌دهنده خدمات فارسی‌زبان هستید، نام، نشانی عمومی، دسته خدمات و وب‌سایت خود را برای بررسی تحریریه بفرستید. '+link("/contact","تماس با پارسی ونکوور")+'</p>';
+   body=(city==="vancouver"?vancouverBusinessDirectory():d.businesses.length?listings(d.businesses):'<p class="local-empty">هنوز کسب‌وکار ایرانی یا فارسی‌زبان محلی با منبع قابل بررسی برای این شهر ثبت نشده است.</p>')+'<p class="local-directory-note">فهرست در حال تکمیل است. اگر صاحب کسب‌وکار ایرانی یا ارائه‌دهنده خدمات فارسی‌زبان هستید، نام، نشانی عمومی، دسته خدمات و وب‌سایت خود را برای بررسی تحریریه بفرستید. '+link("/contact","تماس با پارسی ونکوور")+'</p>';
    break;
   case "neighbourhoods":
    body='<div class="local-listings">'+d.areas.map(([label,desc])=>'<article class="local-listing"><h3 dir="ltr" lang="en">'+esc(label)+'</h3><p>'+esc(desc)+'</p></article>').join("")+'</div>'+section("قبل از امضای قرارداد",'<ul><li>نشانی دقیق، مسیر رفت‌وبرگشت در ساعت کاری، فاصله تا مدرسه و خدمات شهری را در نقشه بررسی کنید.</li><li>اجاره، گرمایش، برق، پارکینگ و هزینه حمل‌ونقل را کنار هم مقایسه کنید. درباره تعمیرات، ودیعه و شرایط قرارداد از منبع رسمی استان اطلاعات بگیرید.</li><li>محله‌ها بر اساس ویژگی‌های کاربردی معرفی شده‌اند؛ هیچ توصیه‌ای درباره ترکیب جمعیت، قومیت یا ایمنی کلی محله ارائه نمی‌شود.</li></ul>')+sources([d.areaSource,["Statistics Canada — Quarterly rent statistics",rentSource]])+link(localCityTopicPath(city,"cost-of-living"),"مقایسه هزینه و اجاره این شهر ←","back");
@@ -109,5 +121,5 @@ export function localCityTopicBody(city:ServiceCity,topic:LocalTopic){
    body=listings(d.community)+'<p>برخی انجمن‌ها دانشجویی یا استانی هستند؛ دسترسی برای عموم و برنامه‌های جاری را از خود مجموعه بپرسید. '+link(serviceCityPath(city)+"/newcomers","خدمات تازه‌واردان در "+name)+'</p><p class="local-directory-note">برای معرفی انجمن یا برنامه فرهنگی ایرانی، اطلاعات عمومی و لینک رسمی را از طریق '+link("/contact","صفحه تماس")+' بفرستید.</p>';
    break;
  }
- return '<article class="reader immigration-guide-reader local-directory-reader">'+more(city,topic)+'<div class="meta"><span>'+esc(name)+'</span><span>به‌روزرسانی راهنما: <time datetime="'+(topic==="jobs"?jobsReviewedOn:directoryReviewedOn)+'">'+(topic==="jobs"?"۱۷ دسامبر ۲۰۲۶":"۱۶ دسامبر ۲۰۲۶")+'</time></span></div><h1>'+esc(title)+'</h1><p class="intro">'+esc(topicIntros[topic])+'</p><div class="article-body">'+body+'</div>'+more(city,topic)+'</article>';
+ return '<article class="reader immigration-guide-reader local-directory-reader">'+more(city,topic)+'<div class="meta"><span>'+esc(name)+'</span><span>به‌روزرسانی راهنما: <time datetime="'+(topic==="jobs"?jobsReviewedOn:city==="vancouver"&&topic==="businesses"?vancouverBusinessesReviewedOn:directoryReviewedOn)+'">'+(topic==="jobs"||city==="vancouver"&&topic==="businesses"?"۱۷ دسامبر ۲۰۲۶":"۱۶ دسامبر ۲۰۲۶")+'</time></span></div><h1>'+esc(title)+'</h1><p class="intro">'+esc(topicIntros[topic])+'</p><div class="article-body">'+body+'</div>'+more(city,topic)+'</article>';
 }

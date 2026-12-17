@@ -1,3 +1,4 @@
+import {vancouverBusinesses,vancouverBusinessCategories,vancouverBusinessCities} from "../shared/vancouver-businesses";
 import {cityJobSearch,jobLocationId,jobCategories,municipalJobs,provincialJobs} from "../shared/city-jobs";
 import {cityFlyer,storesForCity,dealCategories,flippHelp} from "../shared/store-deals";
 import {basketByCity,basketMonthly,rentDifferenceFromVancouver,latestRentRelease,basketFamilySource,q3PublishedRents} from "../shared/city-living-comparison";
@@ -81,6 +82,27 @@ describe("local directory",()=>{
   expect(storesForCity("calgary").map(s=>s.name)).toContain("Calgary Co-op");
   expect(storesForCity("victoria").map(s=>s.name)).toContain("Thrifty Foods");
   expect(storesForCity("halifax").map(s=>s.name)).toContain("Atlantic Superstore");
+ });
+ it("expands Metro Vancouver businesses with searchable bilingual names and source-linked cards",async()=>{
+  const $=await get(localCityTopicPath("vancouver","businesses"));
+  expect(vancouverBusinesses.length).toBeGreaterThanOrEqual(100);
+  expect(new Set(vancouverBusinesses.map(b=>b.name)).size).toBe(vancouverBusinesses.length);
+  expect(new Set(vancouverBusinesses.map(b=>b.url)).size).toBe(vancouverBusinesses.length);
+  expect($("[data-business-card]")).toHaveLength(vancouverBusinesses.length);
+  expect($("[data-business-group]")).toHaveLength(vancouverBusinessCategories.length);
+  expect($("[data-business-city] option")).toHaveLength(vancouverBusinessCities.length+1);
+  expect($("[data-business-category] option")).toHaveLength(vancouverBusinessCategories.length+1);
+  expect($("[data-business-search]")).toHaveLength(1);
+  expect($("[data-business-filter-controls]").attr("hidden")).toBeDefined();
+  expect($("[data-business-count]").text()).toBe(vancouverBusinesses.length.toLocaleString("fa-IR"));
+  const cities=new Set(vancouverBusinessCities.map(([c])=>String(c)));
+  for(const b of vancouverBusinesses){
+   expect(b.cities.every(c=>cities.has(c))).toBe(true);
+   expect(b.persianName).toMatch(/[آ-ی]/);
+   expect(b.url.startsWith("https://")).toBe(true);
+   expect($("[data-business-card] a[href='"+b.url+"']").length).toBe(1);
+  }
+  for(const name of ["Persia Foods","Vicinity Mart","Roshana School","PanBeh Bookstore"])expect(vancouverBusinesses.some(b=>b.name===name)).toBe(true);
  });
  it("serves each local topic and location with original sources and truthful empty states",async()=>{
   expect(directoryStats.businesses).toBeGreaterThan(20);

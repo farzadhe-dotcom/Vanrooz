@@ -1,3 +1,4 @@
+import {torontoBusinesses,torontoBusinessCategories,torontoBusinessCities} from "../shared/toronto-businesses";
 import {vancouverBusinesses,vancouverBusinessCategories,vancouverBusinessCities} from "../shared/vancouver-businesses";
 import {cityJobSearch,jobLocationId,jobCategories,municipalJobs,provincialJobs} from "../shared/city-jobs";
 import {cityFlyer,storesForCity,dealCategories,flippHelp} from "../shared/store-deals";
@@ -104,6 +105,30 @@ describe("local directory",()=>{
    expect($("[data-business-card] a[href='"+b.url+"']").length).toBe(1);
   }
   for(const name of ["Persia Foods","Vicinity Mart","Roshana School","PanBeh Bookstore"])expect(vancouverBusinesses.some(b=>b.name===name)).toBe(true);
+ });
+ it("expands GTA businesses with bilingual search, categories and city filters without changing Vancouver",async()=>{
+  const $=await get(localCityTopicPath("toronto","businesses"));
+  expect(torontoBusinesses.length).toBeGreaterThanOrEqual(150);
+  expect(localCityData.toronto.businesses).toBe(torontoBusinesses);
+  expect(new Set(torontoBusinesses.map(b=>b.name)).size).toBe(torontoBusinesses.length);
+  expect(new Set(torontoBusinesses.map(b=>b.url)).size).toBe(torontoBusinesses.length);
+  expect($("[data-business-card]")).toHaveLength(torontoBusinesses.length);
+  expect($("[data-business-group]")).toHaveLength(torontoBusinessCategories.length);
+  expect($("[data-business-city] option")).toHaveLength(torontoBusinessCities.length+1);
+  expect($("[data-business-category] option")).toHaveLength(torontoBusinessCategories.length+1);
+  expect($("[data-business-search]")).toHaveLength(1);
+  expect($('script[src="/business-directory.js"]')).toHaveLength(1);
+  expect($("[data-business-count]").text()).toBe(torontoBusinesses.length.toLocaleString("fa-IR"));
+  expect($("time").attr("datetime")).toBe("2026-12-17");
+  const cities=new Set<string>(torontoBusinessCities.map(([c])=>c));
+  for(const b of torontoBusinesses){
+   expect(b.cities.every(c=>cities.has(c))).toBe(true);
+   expect(b.persianName).toMatch(/[آ-ی]/);
+   expect(b.url.startsWith("https://")).toBe(true);
+   expect($("[data-business-card] a").filter((_,a)=>$(a).attr("href")===b.url)).toHaveLength(1);
+  }
+  for(const name of ["Tochal Restaurant","Heeva Fine Foods","Hana Hair Studio","Shamshiri","Arzon Market"])expect(torontoBusinesses.some(b=>b.name===name)).toBe(true);
+  for(const [id] of torontoBusinessCategories)expect(torontoBusinesses.some(b=>b.category===id)).toBe(true);
  });
  it("serves each local topic and location with original sources and truthful empty states",async()=>{
   expect(directoryStats.businesses).toBeGreaterThan(20);

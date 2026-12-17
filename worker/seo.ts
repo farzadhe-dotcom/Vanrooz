@@ -1,3 +1,4 @@
+import {homeSeoTitle,homeSeoDescription,guideLandingSeo,cityHubSeo,cityTopicSeo} from "./priority-seo";
 import {regionalBusinessDirectories,regionalBusinessesReviewedOn} from "../shared/regional-businesses";
 import {localDirectoryPath,localDirectoryTitle,localDirectoryIntro,localCityPath,localCityTitle,localTopicPath,localTopicTitle,localCityTopicPath,localTopics,isLocalTopic,cityServiceIds} from "../shared/local-directory-navigation";
 import {localDirectoryBody,localCityBody,localTopicIndexBody,localCityTopicBody,localTopicIntro} from "./local-directory-html";
@@ -83,64 +84,64 @@ export async function seoResponse(request:Request,env:Env):Promise<Response|null
  for(const topic of ["immigration","life","economy"] as GuideTopic[]){
   const guide=guideNavigation[topic];
   if(path===guide.path+"/")return Response.redirect(SITE_ORIGIN+guide.path,301);
-  if(path===guide.path)return page(env,guideIndexBody(topic),{title:guide.title,description:guide.intro,path:guide.path},{activeGuide:topic,searchState:browseState(new URL("/?topic="+topic,SITE_ORIGIN))});
+  if(path===guide.path)return page(env,guideIndexBody(topic),{...guideLandingSeo[guide.path],path:guide.path,collection:true},{activeGuide:topic,searchState:browseState(new URL("/?topic="+topic,SITE_ORIGIN))});
  }
  if(path===vancouverGuidePath+"/")return Response.redirect(SITE_ORIGIN+vancouverGuidePath,301);
- if(path===vancouverGuidePath)return page(env,vancouverGuideIndexBody(),{title:vancouverGuideTitle,description:vancouverGuideIntro,path:vancouverGuidePath},{searchState:browseState(new URL("/?city=vancouver",SITE_ORIGIN))});
+ if(path===vancouverGuidePath)return page(env,vancouverGuideIndexBody(),{...guideLandingSeo[vancouverGuidePath],path:vancouverGuidePath,collection:true},{searchState:browseState(new URL("/?city=vancouver",SITE_ORIGIN))});
  if(path.startsWith(vancouverGuidePath+"/")){
   const guide=getVancouverGuide(path);
   if(!guide)return notFound(env);
   return page(env,vancouverGuideArticleBody(guide),{title:guide.title,description:guide.content.intro,path:guide.articlePath,guide:{reviewedOn:vancouverGuideReviewedOn,sources:guide.content.sources.map(s=>s.url)}},{searchState:browseState(new URL("/?city=vancouver",SITE_ORIGIN))});
  }
  if(path===torontoGuidePath+"/")return Response.redirect(SITE_ORIGIN+torontoGuidePath,301);
- if(path===torontoGuidePath)return page(env,torontoGuideIndexBody(),{title:torontoGuideTitle,description:torontoGuideIntro,path:torontoGuidePath},{searchState:browseState(new URL("/?city=toronto",SITE_ORIGIN))});
+ if(path===torontoGuidePath)return page(env,torontoGuideIndexBody(),{...guideLandingSeo[torontoGuidePath],path:torontoGuidePath,collection:true},{searchState:browseState(new URL("/?city=toronto",SITE_ORIGIN))});
  if(path.startsWith(torontoGuidePath+"/")){
   const guide=getTorontoGuide(path);
   if(!guide)return notFound(env);
   return page(env,torontoGuideArticleBody(guide),{title:guide.title,description:guide.content.intro,path:guide.articlePath,guide:{reviewedOn:torontoGuideReviewedOn,sources:guide.content.sources.map(s=>s.url)}},{searchState:browseState(new URL("/?city=toronto",SITE_ORIGIN))});
  }
  if(path===montrealGuidePath+"/")return Response.redirect(SITE_ORIGIN+montrealGuidePath,301);
- if(path===montrealGuidePath)return page(env,montrealGuideIndexBody(),{title:montrealGuideTitle,description:montrealGuideIntro,path:montrealGuidePath},{searchState:browseState(new URL("/?city=montreal",SITE_ORIGIN))});
+ if(path===montrealGuidePath)return page(env,montrealGuideIndexBody(),{...guideLandingSeo[montrealGuidePath],path:montrealGuidePath,collection:true},{searchState:browseState(new URL("/?city=montreal",SITE_ORIGIN))});
  if(path.startsWith(montrealGuidePath+"/")){
   const guide=getMontrealGuide(path);
   if(!guide)return notFound(env);
   return page(env,montrealGuideArticleBody(guide),{title:guide.title,description:guide.content.intro,path:guide.articlePath,guide:{reviewedOn:montrealGuideReviewedOn,sources:guide.content.sources.map(s=>s.url)}},{searchState:browseState(new URL("/?city=montreal",SITE_ORIGIN))});
  }
  if(path===ottawaGuidePath+"/")return Response.redirect(SITE_ORIGIN+ottawaGuidePath,301);
- if(path===ottawaGuidePath)return page(env,ottawaGuideIndexBody(),{title:ottawaGuideTitle,description:ottawaGuideIntro,path:ottawaGuidePath},{searchState:browseState(new URL("/?city=ottawa",SITE_ORIGIN))});
+ if(path===ottawaGuidePath)return page(env,ottawaGuideIndexBody(),{...guideLandingSeo[ottawaGuidePath],path:ottawaGuidePath,collection:true},{searchState:browseState(new URL("/?city=ottawa",SITE_ORIGIN))});
  if(path.startsWith(ottawaGuidePath+"/")){
   const guide=getOttawaGuide(path);
   if(!guide)return notFound(env);
   return page(env,ottawaGuideArticleBody(guide),{title:guide.title,description:guide.content.intro,path:guide.articlePath,guide:{reviewedOn:ottawaGuideReviewedOn,sources:guide.content.sources.map(s=>s.url)}},{searchState:browseState(new URL("/?city=ottawa",SITE_ORIGIN))});
  }
  if(path===calgaryGuidePath+"/")return Response.redirect(SITE_ORIGIN+calgaryGuidePath,301);
- if(path===calgaryGuidePath)return page(env,calgaryGuideIndexBody(),{title:calgaryGuideTitle,description:calgaryGuideIntro,path:calgaryGuidePath},{searchState:browseState(new URL("/?city=calgary",SITE_ORIGIN))});
+ if(path===calgaryGuidePath)return page(env,calgaryGuideIndexBody(),{...guideLandingSeo[calgaryGuidePath],path:calgaryGuidePath,collection:true},{searchState:browseState(new URL("/?city=calgary",SITE_ORIGIN))});
  if(path.startsWith(calgaryGuidePath+"/")){
   const guide=getCalgaryGuide(path);
   if(!guide)return notFound(env);
   return page(env,calgaryGuideArticleBody(guide),{title:guide.title,description:guide.content.intro,path:guide.articlePath,guide:{reviewedOn:calgaryGuideReviewedOn,sources:guide.content.sources.map(s=>s.url)}},{searchState:browseState(new URL("/?city=calgary",SITE_ORIGIN))});
  }
  if(path===edmontonGuidePath+"/")return Response.redirect(SITE_ORIGIN+edmontonGuidePath,301);
- if(path===edmontonGuidePath)return page(env,edmontonGuideIndexBody(),{title:edmontonGuideTitle,description:edmontonGuideIntro,path:edmontonGuidePath},{searchState:browseState(new URL("/?city=edmonton",SITE_ORIGIN))});
+ if(path===edmontonGuidePath)return page(env,edmontonGuideIndexBody(),{...guideLandingSeo[edmontonGuidePath],path:edmontonGuidePath,collection:true},{searchState:browseState(new URL("/?city=edmonton",SITE_ORIGIN))});
  if(path.startsWith(edmontonGuidePath+"/")){
   const guide=getEdmontonGuide(path);
   if(!guide)return notFound(env);
   return page(env,edmontonGuideArticleBody(guide),{title:guide.title,description:guide.content.intro,path:guide.articlePath,guide:{reviewedOn:edmontonGuideReviewedOn,sources:guide.content.sources.map(s=>s.url)}},{searchState:browseState(new URL("/?city=edmonton",SITE_ORIGIN))});
  }
  if(path===localDirectoryPath+"/")return Response.redirect(SITE_ORIGIN+localDirectoryPath,301);
- if(path===localDirectoryPath)return page(env,localDirectoryBody(true),{title:localDirectoryTitle,description:localDirectoryIntro,path},{searchState:browseState(new URL("/?topic=life",SITE_ORIGIN))});
+ if(path===localDirectoryPath)return page(env,localDirectoryBody(true),{...guideLandingSeo[localDirectoryPath],path,collection:true},{searchState:browseState(new URL("/?topic=life",SITE_ORIGIN))});
  if(path.startsWith(localDirectoryPath+"/")){
   const parts=path.slice(localDirectoryPath.length+1).split("/");
   if(parts.at(-1)===""){const cleanPath=path.slice(0,-1);return Response.redirect(SITE_ORIGIN+cleanPath,301);}
   if(parts.length===2&&parts[0]==="city"&&isServiceCity(parts[1])){
-   const city=parts[1];return page(env,localCityBody(city,true),{title:localCityTitle(city),description:localDirectoryIntro,path},{searchState:browseState(new URL("/?city="+city+"&topic=life",SITE_ORIGIN))});
+   const city=parts[1];return page(env,localCityBody(city,true),{...cityHubSeo(city),path,collection:true},{searchState:browseState(new URL("/?city="+city+"&topic=life",SITE_ORIGIN))});
   }
   const topic=parts[0];
   if(!isLocalTopic(topic))return notFound(env);
   const tab=topic==="jobs"||topic==="cost-of-living"?"economy":"life";
-  if(parts.length===1)return page(env,localTopicIndexBody(topic),{title:localTopicTitle(topic),description:localTopicIntro(topic),path},{searchState:browseState(new URL("/?topic="+tab,SITE_ORIGIN))});
+  if(parts.length===1)return page(env,localTopicIndexBody(topic),{...guideLandingSeo[path],path,collection:true},{searchState:browseState(new URL("/?topic="+tab,SITE_ORIGIN))});
   if(parts.length===2&&isServiceCity(parts[1])){
-   const city=parts[1];return page(env,localCityTopicBody(city,topic),{title:localTopicTitle(topic)+" — "+regionLabel(city),description:localTopicIntro(topic),path},{searchState:browseState(new URL("/?city="+city+"&topic="+tab,SITE_ORIGIN))});
+   const city=parts[1];return page(env,localCityTopicBody(city,topic),{...cityTopicSeo(city,topic),path,collection:true},{searchState:browseState(new URL("/?city="+city+"&topic="+tab,SITE_ORIGIN))});
   }
   return notFound(env);
  }
@@ -208,7 +209,7 @@ export async function seoResponse(request:Request,env:Env):Promise<Response|null
     if(!e)return notFound(env);
     return page(env,catalogEventBody(e),{title:e.title,description:e.description,path:metroEventPath(e.id)},{legacyEvents:true});
    }
-   return page(env,eventBody(items,url),{title:"رویدادهای مترو ونکوور",description:"رویدادهای ایرانی، کنسرت و برنامه‌های شهری مترو ونکوور.",path:"/?topic=events"},{client:true,legacyEvents:true});
+   return page(env,eventBody(items,url),{title:"رویدادهای ایرانی و کنسرت‌های ونکوور",description:"رویدادهای ایرانی و فارسی‌زبان مترو ونکوور، کنسرت‌ها، جشنواره‌ها و تفریحات شهری؛ زمان، مکان و اطلاعات برنامه‌ها از منابع برگزارکنندگان.",path:"/?topic=events",collection:true},{client:true,legacyEvents:true});
   }
   const state=browseState(url),day=state.day;
   const [allEditions,allCatalog]=await Promise.all([readBrowseEditions(env,""),readCatalog(env).catch(()=>[])]);
@@ -220,7 +221,7 @@ export async function seoResponse(request:Request,env:Env):Promise<Response|null
   const images=new Map(enriched.map(a=>[a.id,a.image]));
   const layout=state.layout||"magazine";
   const canonical=isEditorialHome(url)?"/":browsePath({...state,layout:"",q:""});
-  return page(env,homeBody(editions,[],url,catalog,new Date(),images,navigation),{title:state.q?"جست‌وجوی اخبار":state.city==="vancouver"?"اخبار مترو ونکوور و بریتیش کلمبیا":"اخبار کانادا به فارسی",description:SITE_DESCRIPTION,path:canonical,noindex:!!state.layout||!!state.q},{layout,searchState:state,navigation});
+  return page(env,homeBody(editions,[],url,catalog,new Date(),images,navigation),{title:state.q?"جست‌وجوی اخبار":isEditorialHome(url)?homeSeoTitle:state.city==="vancouver"?"اخبار مترو ونکوور و بریتیش کلمبیا":"اخبار کانادا به فارسی",description:isEditorialHome(url)?homeSeoDescription:SITE_DESCRIPTION,path:canonical,noindex:!!state.layout||!!state.q},{layout,searchState:state,navigation});
  }
  return null;
 }

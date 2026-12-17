@@ -1,5 +1,6 @@
+import {homeSeoTitle} from "./priority-seo";
 import {siteMenuGroups,type MenuItem,type MenuGroup} from "../shared/site-menu";
-import {localDirectoryPath,localDirectoryTitle,localCityPath,localCityForState,localTopicPath,localTopicTitle} from "../shared/local-directory-navigation";
+import {localDirectoryPath,localDirectoryTitle,localCityPath,localCityTopicPath,localCityForState,localTopicPath,localTopicTitle} from "../shared/local-directory-navigation";
 import {localDirectoryBody,localCityBody} from "./local-directory-html";
 import {cityServicesPath,cityServicesTitle,cityServicesIntro,isServiceCity,serviceCityPath,serviceCityTitle,serviceCityForState,showCityServicesDirectory,serviceGroups,type ServiceCity} from "../shared/city-services-navigation";
 import {cityServiceCollections,cityServiceScope,cityServicesReviewedOn,type CityServiceGuide} from "../shared/city-services-guides";
@@ -63,7 +64,7 @@ const photo=(im:ImageAsset,credits=false,hero=false)=>{
  if(fallback)return '<figure class="photo news-illustration'+(hero?' hero-photo':'')+'"><div class="news-illustration-art" role="img" aria-label="'+esc(label)+'"><img class="illustration-logo" src="/parsi-logo.webp" alt=""><strong>پارسی ونکوور</strong><small dir="ltr">parsivancouver.com</small></div>'+cap+'</figure>';
  return '<figure class="photo'+(hero?' hero-photo':'')+'"><img src="'+esc(im.url)+'" alt="'+esc(im.alt)+'" loading="'+(hero?"eager":"lazy")+'">'+cap+'</figure>';
 };
-export type MetaData={title:string;description:string;path:string;article?:Article;publishedAt?:string;noindex?:boolean;guide?:{reviewedOn:string;sources:string[]}};
+export type MetaData={title:string;description:string;path:string;article?:Article;publishedAt?:string;noindex?:boolean;collection?:boolean;guide?:{reviewedOn:string;sources:string[]}};
 export function renderDocument(shell:string,body:string,m:MetaData,opts:{client?:boolean;bootstrap?:unknown;layout?:string;searchState?:BrowseState;navigation?:NavAvailability;legacyEvents?:boolean;activeGuide?:GuideTopic}={}){
  const canonical=SITE_ORIGIN+m.path;
  const image=m.article&&!isFallbackImage(m.article.image)&&isAllowedNewsImage(m.article.image.url)?m.article.image.url:SITE_ORIGIN+"/parsi-logo.webp";
@@ -73,14 +74,18 @@ export function renderDocument(shell:string,body:string,m:MetaData,opts:{client?
  const tags='<meta name="description" content="'+esc(description)+'"><link rel="canonical" href="'+esc(canonical)+'"><meta name="robots" content="'+(m.noindex?"noindex, follow":"index, follow")+'">'+
  Object.entries({"og:title":title,"og:description":description,"og:url":canonical,"og:type":m.article||m.guide?"article":"website","og:site_name":SITE_NAME,"og:locale":"fa_IR","og:image":image,"og:image:alt":imageAlt,...(m.article?{"article:published_time":m.publishedAt||m.article.publishedAt,"article:section":m.article.category}:{})}).map(([k,v])=>'<meta property="'+k+'" content="'+esc(v)+'">').join("")+
  '<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="'+esc(title)+'"><meta name="twitter:description" content="'+esc(description)+'"><meta name="twitter:image" content="'+esc(image)+'">';
- const structured=m.article?'<script type="application/ld+json">'+safeJson({"@context":"https://schema.org","@type":"NewsArticle",headline:m.article.headline,description,datePublished:m.publishedAt||m.article.publishedAt,inLanguage:"fa",mainEntityOfPage:canonical,image:[image],author:{"@type":"Organization",name:SITE_NAME,url:SITE_ORIGIN+"/about"},publisher:{"@type":"Organization",name:SITE_NAME,logo:{"@type":"ImageObject",url:SITE_ORIGIN+"/parsi-logo.webp"}},...(m.article.sourceUrl?{citation:m.article.sourceUrl}:{})})+'</script>':m.guide?'<script type="application/ld+json">'+safeJson({"@context":"https://schema.org","@type":"Article",headline:m.title,description,inLanguage:"fa",datePublished:m.guide.reviewedOn,dateModified:m.guide.reviewedOn,mainEntityOfPage:canonical,author:{"@type":"Organization",name:SITE_NAME,url:SITE_ORIGIN+"/about"},publisher:{"@type":"Organization",name:SITE_NAME},citation:m.guide.sources})+'</script>':"";
+ const organization={"@type":"Organization","@id":SITE_ORIGIN+"/#organization",name:SITE_NAME,alternateName:"Parsi Vancouver",url:SITE_ORIGIN+"/",logo:{"@type":"ImageObject",url:SITE_ORIGIN+"/parsi-logo.webp"},sameAs:[INSTAGRAM_URL]};
+ const website={"@type":"WebSite","@id":SITE_ORIGIN+"/#website",url:SITE_ORIGIN+"/",name:SITE_NAME,alternateName:"Parsi Vancouver",inLanguage:"fa",publisher:{"@id":organization["@id"]}};
+ const author={"@type":"Organization","@id":organization["@id"],name:SITE_NAME,url:SITE_ORIGIN+"/about"};
+ const schema=m.article?{"@type":"NewsArticle",headline:m.article.headline,description,datePublished:m.publishedAt||m.article.publishedAt,inLanguage:"fa",mainEntityOfPage:{"@type":"WebPage","@id":canonical},...(image!==SITE_ORIGIN+"/parsi-logo.webp"?{image:[image]}:{}),author,publisher:organization,...(m.article.sourceUrl?{citation:m.article.sourceUrl}:{})}:m.guide?{"@type":"Article",headline:m.title,description,inLanguage:"fa",dateModified:m.guide.reviewedOn,mainEntityOfPage:{"@type":"WebPage","@id":canonical},author,publisher:organization,citation:m.guide.sources}:m.path==="/"&&!m.noindex?{"@graph":[website,organization]}:m.collection&&!m.noindex?{"@type":"CollectionPage","@id":canonical,url:canonical,name:m.title,description,inLanguage:"fa",isPartOf:{"@id":website["@id"]}}:null;
+ const structured=schema?'<script type="application/ld+json">'+safeJson({"@context":"https://schema.org",...schema})+'</script>':"";
  let html=shell.replace(/<title>[\s\S]*?<\/title>/i,()=>'<title>'+esc(title)+'</title>').replace(/<meta\s+name=["']description["'][^>]*>/i,"").replace(/<\/head>/i,()=>tags+structured+'</head>').replace(/<body\b[^>]*>/i,()=>'<body data-layout="'+esc(opts.layout||"magazine")+'">');
  if(!opts.client)html=html.replace(/<script\b[^>]*type=["']module["'][^>]*>[\s\S]*?<\/script>/gi,"");
  if(!/<div id="root"><\/div>/.test(html))throw Error("SSR_SHELL_INVALID");
  return html.replace('<div id="root"></div>',()=>'<div id="root">'+(opts.legacyEvents?legacyEventWrap(body,opts.searchState||browseState(new URL("/?city=vancouver",SITE_ORIGIN))):wrap(body,opts.searchState||browseState(new URL("/",SITE_ORIGIN)),opts.navigation||{topics:["all","news"],regions:[]},opts.activeGuide))+'</div>'+(opts.bootstrap?'<script id="initial-news" type="application/json">'+safeJson(opts.bootstrap)+'</script>':""));
 }
 export function articleBody(a:Article,edition:Edition){
- return '<article class="reader">'+link(topicPath("news"),"بازگشت به خبرها ←","back")+meta(a)+'<div class="article-tags">'+articleTopics(a).filter(t=>t!=="news").map(t=>link(topicPath(t),topicLabel(t))).join("")+[...articleRegions(a)].map(r=>link(browsePath({city:r}),regionLabel(r))).join("")+'</div>'+'<h1>'+esc(a.headline)+'</h1><p class="intro">'+esc(a.intro)+'</p>'+photo(a.image,true,true)+'<div class="article-body">'+a.paragraphs.map(p=>'<p>'+esc(p)+'</p>').join("")+'</div>'+(a.olderReason?'<p class="notice">'+esc(a.olderReason)+'</p>':"")+'<footer class="article-source">منبع: '+source(a)+(a.sourceAuthor?'<br>نویسنده منبع: '+esc(a.sourceAuthor):"")+(a.primarySourceUrl&&a.primarySourceName?'<br>منبع اصلی تأیید: '+external(a.primarySourceUrl,a.primarySourceName):"")+'<br>انتشار منبع: '+time(a.publishedAt)+'<br>انتشار در پارسی ونکوور: '+time(a.sitePublishedAt||edition.publishedAt)+'<br>گزارش فارسی بر پایه اطلاعات منبع، با کمک هوش مصنوعی. '+link("/about","روش تهیه خبرها")+'</footer></article>';
+ return '<article class="reader">'+link(topicPath("news"),"بازگشت به خبرها ←","back")+meta(a)+'<div class="article-tags">'+articleTopics(a).filter(t=>t!=="news").map(t=>link(topicPath(t),topicLabel(t))).join("")+[...articleRegions(a)].map(r=>link(browsePath({city:r}),regionLabel(r))).join("")+'</div>'+'<h1>'+esc(a.headline)+'</h1><p class="intro">'+esc(a.intro)+'</p>'+photo(a.image,true,true)+'<div class="article-body">'+a.paragraphs.map(p=>'<p>'+esc(p)+'</p>').join("")+'</div>'+(a.olderReason?'<p class="notice">'+esc(a.olderReason)+'</p>':"")+'<footer class="article-source">منبع: '+source(a)+(a.sourceAuthor?'<br>نویسنده منبع: '+esc(a.sourceAuthor):"")+(a.primarySourceUrl&&a.primarySourceName?'<br>منبع اصلی تأیید: '+external(a.primarySourceUrl,a.primarySourceName):"")+'<br>انتشار منبع: '+time(a.publishedAt)+'<br>انتشار در پارسی ونکوور: '+time(a.sitePublishedAt||edition.publishedAt)+'<br>تهیه و انتشار: '+link("/about",SITE_NAME)+'<br>گزارش فارسی بر پایه اطلاعات منبع، با کمک هوش مصنوعی. '+link("/about","روش تهیه خبرها")+'</footer></article>';
 }
 const story=(a:Article,lead=false,compact=false)=>'<article class="story'+(lead?' lead':'')+(compact?' compact':'')+'">'+photo(a.image,false,lead)+'<div class="story-copy">'+meta(a)+'<h2>'+link(articlePath(a.id),a.headline)+'</h2>'+(!compact?'<p>'+esc(a.intro)+'</p>':"")+'<span class="source">'+esc(a.sourceName)+'</span></div></article>';
 const query=(day:string,t:string,c:string)=>"/?"+new URLSearchParams({...(day?{date:day}:{}),...(t!=="all"?{topic:t}:{}),...(c!=="all"?{city:c}:{})}).toString();
@@ -142,8 +147,9 @@ export function vancouverGuidesBody(standalone=false){
  const title=standalone?'<h1 id="vancouver-guide-title">'+esc(vancouverGuideTitle)+'</h1>':'<h2 id="vancouver-guide-title">'+link(vancouverGuidePath,vancouverGuideTitle,"guide-index-heading")+'</h2>'+link(vancouverGuidePath,"مشاهده همه ←","section-more");
  return '<section id="vancouver-guides" class="newsroom-section immigration-guides" aria-labelledby="vancouver-guide-title"><div class="section-title">'+title+'</div><p class="guide-intro">'+esc(vancouverGuideIntro)+'</p><div class="guide-groups">'+vancouverGuideGroups.map(group=>'<section class="guide-group"><h3>'+esc(group.title)+'</h3><ul>'+group.guides.map(guide=>'<li><div>'+link(guide.articlePath,guide.title,"guide-title-link")+'</div><span class="guide-arrow" aria-hidden="true">←</span></li>').join("")+'</ul></section>').join("")+'</div></section>';
 }
+const cityGuideRelated=(city:ServiceCity)=>'<nav class="local-more" aria-label="راهنماهای مرتبط شهر">'+link(localCityTopicPath(city,"businesses"),"کسب‌وکارهای ایرانی در "+regionLabel(city),"back")+link(localCityTopicPath(city,"cost-of-living"),"هزینه زندگی در "+regionLabel(city),"back")+link(localCityTopicPath(city,"jobs"),"فرصت‌های شغلی "+regionLabel(city),"back")+'</nav>';
 export function vancouverGuideIndexBody(){
- return '<div class="guide-index-page">'+link("/?city=vancouver","بازگشت به مترو ونکوور ←","back")+vancouverGuidesBody(true)+'</div>';
+ return '<div class="guide-index-page">'+link("/?city=vancouver","بازگشت به مترو ونکوور ←","back")+vancouverGuidesBody(true)+cityGuideRelated("vancouver")+'</div>';
 }
 export function vancouverGuideArticleBody(guide:VancouverGuide){
  const content=guide.content;
@@ -155,7 +161,7 @@ export function torontoGuidesBody(standalone=false){
  return '<section id="toronto-guides" class="newsroom-section immigration-guides" aria-labelledby="toronto-guide-title"><div class="section-title">'+title+'</div><p class="guide-intro">'+esc(torontoGuideIntro)+'</p><div class="guide-groups">'+torontoGuideGroups.map(group=>'<section class="guide-group"><h3>'+esc(group.title)+'</h3><ul>'+group.guides.map(guide=>'<li><div>'+link(guide.articlePath,guide.title,"guide-title-link")+'</div><span class="guide-arrow" aria-hidden="true">←</span></li>').join("")+'</ul></section>').join("")+'</div></section>';
 }
 export function torontoGuideIndexBody(){
- return '<div class="guide-index-page">'+link("/?city=toronto","بازگشت به تورنتو بزرگ ←","back")+torontoGuidesBody(true)+'</div>';
+ return '<div class="guide-index-page">'+link("/?city=toronto","بازگشت به تورنتو بزرگ ←","back")+torontoGuidesBody(true)+cityGuideRelated("toronto")+'</div>';
 }
 export function torontoGuideArticleBody(guide:TorontoGuide){
  const content=guide.content;
@@ -167,7 +173,7 @@ export function montrealGuidesBody(standalone=false){
  return '<section id="montreal-guides" class="newsroom-section immigration-guides" aria-labelledby="montreal-guide-title"><div class="section-title">'+title+'</div><p class="guide-intro">'+esc(montrealGuideIntro)+'</p><div class="guide-groups">'+montrealGuideGroups.map(group=>'<section class="guide-group"><h3>'+esc(group.title)+'</h3><ul>'+group.guides.map(guide=>'<li><div>'+link(guide.articlePath,guide.title,"guide-title-link")+'</div><span class="guide-arrow" aria-hidden="true">←</span></li>').join("")+'</ul></section>').join("")+'</div></section>';
 }
 export function montrealGuideIndexBody(){
- return '<div class="guide-index-page">'+link("/?city=montreal","بازگشت به مونترال بزرگ ←","back")+montrealGuidesBody(true)+'</div>';
+ return '<div class="guide-index-page">'+link("/?city=montreal","بازگشت به مونترال بزرگ ←","back")+montrealGuidesBody(true)+cityGuideRelated("montreal")+'</div>';
 }
 export function montrealGuideArticleBody(guide:MontrealGuide){
  const content=guide.content;
@@ -179,7 +185,7 @@ export function ottawaGuidesBody(standalone=false){
  return '<section id="ottawa-guides" class="newsroom-section immigration-guides" aria-labelledby="ottawa-guide-title"><div class="section-title">'+title+'</div><p class="guide-intro">'+esc(ottawaGuideIntro)+'</p><div class="guide-groups">'+ottawaGuideGroups.map(group=>'<section class="guide-group"><h3>'+esc(group.title)+'</h3><ul>'+group.guides.map(guide=>'<li><div>'+link(guide.articlePath,guide.title,"guide-title-link")+'</div><span class="guide-arrow" aria-hidden="true">←</span></li>').join("")+'</ul></section>').join("")+'</div></section>';
 }
 export function ottawaGuideIndexBody(){
- return '<div class="guide-index-page">'+link("/?city=ottawa","بازگشت به اتاوا ←","back")+ottawaGuidesBody(true)+'</div>';
+ return '<div class="guide-index-page">'+link("/?city=ottawa","بازگشت به اتاوا ←","back")+ottawaGuidesBody(true)+cityGuideRelated("ottawa")+'</div>';
 }
 export function ottawaGuideArticleBody(guide:OttawaGuide){
  const content=guide.content;
@@ -191,7 +197,7 @@ export function calgaryGuidesBody(standalone=false){
  return '<section id="calgary-guides" class="newsroom-section immigration-guides" aria-labelledby="calgary-guide-title"><div class="section-title">'+title+'</div><p class="guide-intro">'+esc(calgaryGuideIntro)+'</p><div class="guide-groups">'+calgaryGuideGroups.map(group=>'<section class="guide-group"><h3>'+esc(group.title)+'</h3><ul>'+group.guides.map(guide=>'<li><div>'+link(guide.articlePath,guide.title,"guide-title-link")+'</div><span class="guide-arrow" aria-hidden="true">←</span></li>').join("")+'</ul></section>').join("")+'</div></section>';
 }
 export function calgaryGuideIndexBody(){
- return '<div class="guide-index-page">'+link("/?city=calgary","بازگشت به کلگری ←","back")+calgaryGuidesBody(true)+'</div>';
+ return '<div class="guide-index-page">'+link("/?city=calgary","بازگشت به کلگری ←","back")+calgaryGuidesBody(true)+cityGuideRelated("calgary")+'</div>';
 }
 export function calgaryGuideArticleBody(guide:CalgaryGuide){
  const content=guide.content;
@@ -203,7 +209,7 @@ export function edmontonGuidesBody(standalone=false){
  return '<section id="edmonton-guides" class="newsroom-section immigration-guides" aria-labelledby="edmonton-guide-title"><div class="section-title">'+title+'</div><p class="guide-intro">'+esc(edmontonGuideIntro)+'</p><div class="guide-groups">'+edmontonGuideGroups.map(group=>'<section class="guide-group"><h3>'+esc(group.title)+'</h3><ul>'+group.guides.map(guide=>'<li><div>'+link(guide.articlePath,guide.title,"guide-title-link")+'</div><span class="guide-arrow" aria-hidden="true">←</span></li>').join("")+'</ul></section>').join("")+'</div></section>';
 }
 export function edmontonGuideIndexBody(){
- return '<div class="guide-index-page">'+link("/?city=edmonton","بازگشت به ادمونتون ←","back")+edmontonGuidesBody(true)+'</div>';
+ return '<div class="guide-index-page">'+link("/?city=edmonton","بازگشت به ادمونتون ←","back")+edmontonGuidesBody(true)+cityGuideRelated("edmonton")+'</div>';
 }
 export function edmontonGuideArticleBody(guide:EdmontonGuide){
  const content=guide.content;
@@ -260,7 +266,7 @@ export function homeBody(editions:Edition[],dates:string[],url:URL,catalog:Catal
  const withImage=(a:Article)=>imageOverrides?.has(a.id)?{...a,image:imageOverrides.get(a.id)!}:a;
  if(isEditorialHome(url)){
   const home=editorialHome(editions,catalog,now);
-  return nav+(home.events.length?link("/?topic=events","امشب کجا بریم؟ رویدادهای مترو ونکوور","events-home-link"):"")+home.sections.map(section=>{const cards=section.articles.map(withImage);return '<section class="newsroom-section newsroom-'+section.kind+'"><div class="section-title"><h2>'+esc(section.title)+'</h2>'+link(section.path,section.kind==="headlines"?"همه اخبار ←":"بیشتر ←","section-more")+'</div>'+(section.kind==="headlines"?'<div class="top-stories">'+story(cards[0],true)+'<div class="supporting">'+cards.slice(1).map(a=>story(a,false,true)).join("")+'</div></div>':'<div class="newsroom-cards">'+cards.map(a=>story(a,false,true)).join("")+'</div>')+(section.kind==="local"?vancouverHomeLink():"")+'</section>';}).join("")+(home.events.length?'<section><div class="section-title"><h2>رویدادهای پیش روی مترو ونکوور</h2></div><div class="news-grid">'+home.events.map(metroStory).join("")+'</div></section>':"")+localDirectoryBody();
+  return nav+(!home.sections.length?'<div class="section-title"><h1 class="home-main-title">'+esc(homeSeoTitle)+'</h1></div>':"")+(home.events.length?link("/?topic=events","امشب کجا بریم؟ رویدادهای مترو ونکوور","events-home-link"):"")+home.sections.map(section=>{const cards=section.articles.map(withImage);return '<section class="newsroom-section newsroom-'+section.kind+'"><div class="section-title">'+(section.kind==="headlines"?'<h1 class="home-main-title">'+esc(homeSeoTitle)+'</h1>':'<h2>'+esc(section.title)+'</h2>')+link(section.path,section.kind==="headlines"?"همه اخبار ←":"بیشتر ←","section-more")+'</div>'+(section.kind==="headlines"?'<div class="top-stories">'+story(cards[0],true)+'<div class="supporting">'+cards.slice(1).map(a=>story(a,false,true)).join("")+'</div></div>':'<div class="newsroom-cards">'+cards.map(a=>story(a,false,true)).join("")+'</div>')+(section.kind==="local"?vancouverHomeLink():"")+'</section>';}).join("")+(home.events.length?'<section><div class="section-title"><h2>رویدادهای پیش روی مترو ونکوور</h2></div><div class="news-grid">'+home.events.map(metroStory).join("")+'</div></section>':"")+localDirectoryBody();
  }
  const reset=day?'<div class="archive-current">آرشیو '+esc(dateLabels(day).fa)+' · '+link(browsePath({...s,day:"",page:1}),"حذف فیلتر تاریخ")+'</div>':"";
  const region=city==="vancouver"?"مترو ونکوور و بریتیش کلمبیا":regionMenuLabel(city);

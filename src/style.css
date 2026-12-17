@@ -1078,3 +1078,6 @@ header .menu-panel nav{display:block;border:0;width:100%;max-width:none;padding:
 .business-card-grid .local-source-link{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 @media(max-width:700px){.business-card-grid{grid-template-columns:minmax(0,1fr)}.business-filters{padding:12px;gap:10px}.business-category .local-subheading{font-size:18px}}
 @media(max-width:380px){.business-filters{grid-template-columns:minmax(0,1fr)}}
+
+/* Keep the homepage's semantic H1 in the existing headline layout. */
+.section-title .home-main-title{font-size:clamp(19px,3vw,25px);line-height:1.6;min-width:0}

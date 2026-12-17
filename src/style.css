@@ -1023,3 +1023,23 @@ header .menu-panel nav{display:block;border:0;width:100%;max-width:none;padding:
 .living-rent-bar{height:5px;width:100%;max-width:112px;background:#ededee;border-radius:6px;margin:6px 0 0;overflow:hidden}
 .living-rent-bar i{display:block;height:100%;background:var(--red);border-radius:6px}
 @media(max-width:650px){.living-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.living-overview .living-stat:last-child{grid-column:1/-1}.living-stat{padding:10px}.living-stat span{font-size:12px}.living-latest{padding:12px}.living-latest .living-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Local flyers: source links, category navigation and mobile-safe cards. */
+.newsroom-nav .ssr-topics:has(.guide-nav-dropdown[open] .guide-nav-panel a[href="/guides/local/deals"]){padding-bottom:220px}
+.deals-start{width:100%;min-width:0;max-width:100%;padding:16px;background:#fff;border:1px solid var(--line);border-top:3px solid var(--red);border-radius:5px;margin:18px 0}
+.deals-start h2,.deals-category h2{font-size:20px;line-height:1.65;margin:0 0 10px}
+.deals-start p,.deals-source-note{font-size:14px;line-height:1.85}
+.deals-quick-cities,.deals-category-nav{display:flex;flex-wrap:wrap;gap:8px;min-width:0;margin:14px 0}
+.deals-quick-cities .local-source-link,.deals-category-nav .local-source-link{background:#fff;white-space:normal;max-width:100%;overflow-wrap:anywhere}
+.deals-categories{width:100%;min-width:0;max-width:100%}
+.deals-category{margin:28px 0;scroll-margin-top:20px;min-width:0}
+.deals-category h2{border-bottom:2px solid var(--red);padding-bottom:6px}
+.deals-store-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-width:0;width:100%}
+.deals-store{display:flex;flex-direction:column;align-items:flex-start;gap:8px;background:#fff;border:1px solid var(--line);border-radius:5px;padding:14px;min-width:0;overflow-wrap:anywhere}
+.deals-store h3{font-size:18px;line-height:1.45;margin:0;font-weight:750;text-align:left;color:#202124;width:100%}
+.deals-store p,.local-directory-reader .article-body .deals-store p{font-size:14px;line-height:1.85;margin:0}
+.deals-store .local-source-link{margin-top:auto;max-width:100%;text-align:center;white-space:normal}
+.deals-source-note{padding:12px;background:#f5f5f6;border-inline-start:3px solid var(--red)}
+.deals-tips h3{font-size:17px;line-height:1.7;margin:20px 0 8px}
+.deals-start .more-news{white-space:normal;max-width:100%;text-align:center;overflow-wrap:anywhere}
+@media(max-width:600px){.deals-store-grid{grid-template-columns:minmax(0,1fr)}.deals-start{padding:12px}.deals-start h2,.deals-category h2{font-size:18px}}

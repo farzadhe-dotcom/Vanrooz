@@ -1,3 +1,4 @@
+import {cityFlyer,storesForCity,dealCategories,flippHelp} from "../shared/store-deals";
 import {basketByCity,basketMonthly,rentDifferenceFromVancouver,latestRentRelease,basketFamilySource,q3PublishedRents} from "../shared/city-living-comparison";
 import {describe,it,expect} from "vitest";
 import {load} from "cheerio";
@@ -51,6 +52,34 @@ describe("local directory",()=>{
    expect($c('a[href="'+localCityTopicPath(city,"jobs")+'"]').length).toBeGreaterThan(0);
    expect($c(".local-listing")).toHaveLength(localCityData[city].areas.length);
   }
+ });
+ it("publishes local shopping guides with category links, region-aware sources and a trustworthy flyer fallback",async()=>{
+  const path=localTopicPath("deals"),$=await get(path);
+  expect($("h1").text()).toBe("تخفیف‌ها و حراج‌های فروشگاه‌ها");
+  expect($(".guide-groups .guide-title-link")).toHaveLength(21);
+  expect($(".guide-nav-panel a[href='"+path+"']")).toHaveLength(1);
+  expect($(".menu-panel a[href='"+path+"']")).toHaveLength(1);
+  expect(cityServiceIds.filter(c=>cityFlyer(c).dedicated)).toHaveLength(13);
+  for(const city of cityServiceIds){
+   const $c=await get(localCityTopicPath(city,"deals"));
+   const items=storesForCity(city);
+   expect($c(".deals-store")).toHaveLength(items.length);
+   expect($c(".deals-category")).toHaveLength(dealCategories.length);
+   expect($c(".deals-start a").attr("href")).toBe(cityFlyer(city).url);
+   for(const st of items)expect($c(".deals-store a[href='"+st.url+"']")).toHaveLength(1);
+   for(const [category] of dealCategories){
+    expect($c(".deals-category-nav a[href='#deals-"+category+"']")).toHaveLength(1);
+    expect($c("#deals-"+category)).toHaveLength(1);
+   }
+   expect($c("a[href='"+flippHelp+"']")).toHaveLength(1);
+   expect($c("a[href='"+localCityTopicPath(city,"cost-of-living")+"']")).toHaveLength(1);
+   expect($c(".deals-source-note").text()).toContain("تاریخ اعتبار");
+  }
+  expect(storesForCity("montreal").map(s=>s.name)).toContain("Maxi");
+  expect(storesForCity("montreal").map(s=>s.name)).not.toContain("No Frills");
+  expect(storesForCity("calgary").map(s=>s.name)).toContain("Calgary Co-op");
+  expect(storesForCity("victoria").map(s=>s.name)).toContain("Thrifty Foods");
+  expect(storesForCity("halifax").map(s=>s.name)).toContain("Atlantic Superstore");
  });
  it("serves each local topic and location with original sources and truthful empty states",async()=>{
   expect(directoryStats.businesses).toBeGreaterThan(20);

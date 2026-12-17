@@ -7,7 +7,7 @@ export const rentTable="https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=46
 export const basketSource="https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1110006601";
 export const wagesSource="https://www.jobbank.gc.ca/trend-analysis/search-wages";
 export const flippSource="https://flipp.com/en-ca/";
-export const jobSearch=(location:string)=>"https://www.jobbank.gc.ca/jobsearch/jobsearch?"+new URLSearchParams({locationstring:location}).toString();
+export const jobSearch=(location:string)=>"https://www.jobbank.gc.ca/jobsearch/jobsearch?"+new URLSearchParams({searchstring:location,sort:"D"}).toString();
 export type Listing={name:string;kind:string;area:string;description:string;url:string;sourceLabel?:string};
 type Area=[name:string,details:string];
 type CityDetails={location:string;rent:number;areas:Area[];areaSource:[string,string];businesses:Listing[];community:Listing[];jobs?:string[];deals?:string};

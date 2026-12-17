@@ -10,7 +10,7 @@ export const localTopics=[
  ["neighbourhoods","معرفی محله‌ها برای سکونت"],
  ["cost-of-living","مقایسه هزینه زندگی و شرایط سکونت"],
  ["deals","تخفیف‌ها و حراج‌های فروشگاه‌ها"],
- ["jobs","فرصت‌های شغلی"],
+ ["jobs","فرصت‌های شغلی به تفکیک شهر"],
  ["community","انجمن‌ها و اجتماعات ایرانی"],
 ] as const;
 export type LocalTopic=typeof localTopics[number][0];

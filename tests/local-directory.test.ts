@@ -1,9 +1,10 @@
+import {cityJobSearch,jobLocationId,jobCategories,municipalJobs,provincialJobs} from "../shared/city-jobs";
 import {cityFlyer,storesForCity,dealCategories,flippHelp} from "../shared/store-deals";
 import {basketByCity,basketMonthly,rentDifferenceFromVancouver,latestRentRelease,basketFamilySource,q3PublishedRents} from "../shared/city-living-comparison";
 import {describe,it,expect} from "vitest";
 import {load} from "cheerio";
 import {cityServiceIds,localDirectoryPath,localDirectoryTitle,localTopicPath,localTopicTitle,localTopics,localCityPath,localCityTopicPath,localCityTitle} from "../shared/local-directory-navigation";
-import {localCityData,sortedCityRent,rentSource,jobSearch,directoryStats} from "../shared/local-directory-data";
+import {localCityData,sortedCityRent,rentSource,directoryStats} from "../shared/local-directory-data";
 import {homeBody} from "../worker/seo-html";
 import {seoResponse} from "../worker/seo";
 import type {Env} from "../worker/db";
@@ -90,7 +91,20 @@ describe("local directory",()=>{
    for(const city of cityServiceIds){
     const d=localCityData[city],$c=await get(localCityTopicPath(city,topic));expect($c("h1").text()).toContain(localTopicTitle(topic));expect($c(".local-directory-reader")).toHaveLength(1);
     if(topic==="businesses"){expect($c(".local-listing")).toHaveLength(d.businesses.length);if(!d.businesses.length)expect($c(".local-empty")).toHaveLength(1);for(const b of d.businesses)expect($c("a[href='"+b.url+"']").length).toBeGreaterThan(0);}
-    if(topic==="jobs")expect($c("a[href='"+jobSearch(d.location)+"']").length).toBeGreaterThan(0);
+    if(topic==="jobs"){
+     expect($c(".jobs-actions a").first().attr("href")).toBe(cityJobSearch(city));
+     expect($c(".job-role-grid").first().find(".job-role-card")).toHaveLength(jobCategories.length);
+     expect($c(".job-role-grid").first().find("li")).toHaveLength(jobCategories.flatMap(c=>c.roles).length);
+     for(const [_,url] of [...municipalJobs[city],provincialJobs(city)])expect($c("a[href='"+url.replace(/'/g,"\\'")+"']").length).toBeGreaterThan(0);
+     if(jobLocationId(city)){
+      const role=jobCategories[0].roles[0][1],u=new URL(cityJobSearch(city,role));
+      expect(u.searchParams.get("locationparam")).toBe(jobLocationId(city));
+      expect(u.searchParams.get("locationstring")).toBe(d.location);
+      expect(u.searchParams.get("searchstring")).toBe(role);
+      expect($c(".job-role-link").first().attr("href")).toBe(u.toString());
+      expect(new URL(cityJobSearch(city,"",true)).searchParams.get("fage")).toBe("2");
+     }
+    }
     if(topic==="community")expect($c(".local-listing")).toHaveLength(d.community.length);
     if(topic==="neighbourhoods")expect($c(".local-listing")).toHaveLength(d.areas.length);
    }

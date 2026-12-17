@@ -1043,3 +1043,19 @@ header .menu-panel nav{display:block;border:0;width:100%;max-width:none;padding:
 .deals-tips h3{font-size:17px;line-height:1.7;margin:20px 0 8px}
 .deals-start .more-news{white-space:normal;max-width:100%;text-align:center;overflow-wrap:anywhere}
 @media(max-width:600px){.deals-store-grid{grid-template-columns:minmax(0,1fr)}.deals-start{padding:12px}.deals-start h2,.deals-category h2{font-size:18px}}
+
+/* Mobile-first job-search guide: no fixed-width tables or overflowing labels. */
+.jobs-start{min-width:0;width:100%;max-width:100%;padding:16px;background:white;border:1px solid var(--line);border-top:3px solid var(--red);border-radius:5px;margin:18px 0}
+.jobs-start h2{margin:0 0 8px;font-size:20px}
+.jobs-actions{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0;min-width:0}
+.jobs-actions a{max-width:100%;white-space:normal;text-align:center;overflow-wrap:anywhere}
+.job-role-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;min-width:0;max-width:100%;margin:12px 0}
+.job-role-card{background:#fff;border:1px solid var(--line);border-top:2px solid var(--red);border-radius:5px;padding:14px;min-width:0;overflow-wrap:anywhere}
+.job-role-card h3{font-size:17px;margin:0 0 8px;line-height:1.6}
+.job-role-card ul{list-style:none;padding:0!important;margin:0!important}
+.job-role-card li{display:flex;flex-direction:column;gap:2px;padding:9px 0;border-top:1px solid var(--line);line-height:1.5}
+.job-role-card small{color:#626368;font-size:12px;overflow-wrap:anywhere;text-align:right}
+.job-role-link{color:var(--red);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.job-role-card .local-source-link{white-space:normal;max-width:100%;text-align:center;overflow-wrap:anywhere}
+.jobs-source-note{font-size:14px;line-height:1.8;padding:12px;background:#f5f5f6;border-inline-start:3px solid var(--red)}
+@media(max-width:600px){.job-role-grid{grid-template-columns:minmax(0,1fr)}.jobs-start{padding:12px}.jobs-start h2{font-size:18px}.jobs-actions{flex-direction:column;align-items:stretch}}

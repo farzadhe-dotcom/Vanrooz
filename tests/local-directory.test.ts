@@ -93,6 +93,7 @@ describe("local directory",()=>{
   expect($("[data-business-city] option")).toHaveLength(vancouverBusinessCities.length+1);
   expect($("[data-business-category] option")).toHaveLength(vancouverBusinessCategories.length+1);
   expect($("[data-business-search]")).toHaveLength(1);
+  expect($('script[src="/business-directory.js"]')).toHaveLength(1);
   expect($("[data-business-filter-controls]").attr("hidden")).toBeDefined();
   expect($("[data-business-count]").text()).toBe(vancouverBusinesses.length.toLocaleString("fa-IR"));
   const cities=new Set(vancouverBusinessCities.map(([c])=>String(c)));

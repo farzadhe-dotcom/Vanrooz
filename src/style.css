@@ -908,7 +908,7 @@ header{position:relative}.site-menu{position:absolute;top:50%;inset-inline-start
 .newsroom-nav .ssr-topics .guide-nav-panel>a{padding:9px 7px;white-space:normal;min-height:44px;font-size:13px;line-height:1.55;overflow-wrap:normal;font-weight:700;color:#404244;border-bottom:0}
 .newsroom-nav .ssr-topics .guide-nav-panel>a:hover,.newsroom-nav .ssr-topics .guide-nav-panel>a:focus-visible,.newsroom-nav .ssr-topics .guide-nav-panel>a[aria-current=page]{color:var(--red);background:#fdf4f5}
 .guide-index-heading:hover{color:var(--red)}
-.guide-index-page{max-width:940px;margin:0 auto 30px}
+.guide-index-page{width:100%;min-width:0;max-width:940px;margin:0 auto 30px}
 .guide-index-page>.back{display:inline-block;color:var(--red);font-weight:700;font-size:14px;margin:2px 0 8px}
 .guide-index-page .immigration-guides{margin-top:12px}
 .guide-index-page .section-title h1{font-size:clamp(23px,4vw,32px);line-height:1.6;margin:0}
@@ -933,7 +933,8 @@ header{position:relative}.site-menu{position:absolute;top:50%;inset-inline-start
 .newsroom-nav .ssr-topics:has(.guide-nav-dropdown[open] .guide-nav-panel a[href="/guides/local"]),.newsroom-nav .ssr-topics:has(.guide-nav-dropdown[open] .guide-nav-panel a[href="/guides/local/jobs"]){padding-bottom:180px}
 .menu-panel a.local-directory-menu-link{white-space:normal;font-size:12px;line-height:1.5}
 .local-subheading{margin:26px 0 12px;font-size:21px}
-.local-directory-reader .article-body{max-width:100%;width:100%}
+.local-directory-reader{width:100%;min-width:0}
+.local-directory-reader .article-body{min-width:0;max-width:100%;width:100%}
 .local-listings{display:grid;gap:12px;margin-block:20px}
 .local-listing{background:#fff;border:1px solid var(--line);border-radius:5px;padding:16px;display:flex;flex-direction:column;gap:7px;align-items:flex-start;min-width:0;overflow-wrap:anywhere}
 .local-listing h3{font-size:18px;line-height:1.45;margin:0;color:#333;text-align:start;width:100%}
@@ -948,7 +949,7 @@ header{position:relative}.site-menu{position:absolute;top:50%;inset-inline-start
 .local-job-links{display:flex;flex-wrap:wrap;gap:8px;direction:ltr}
 .local-rent-summary{display:flex;flex-direction:column;align-items:flex-start;background:#fff;border:1px solid var(--line);border-inline-start:4px solid var(--red);padding:20px;gap:8px;margin:16px 0}
 .local-rent-summary strong{font-size:clamp(30px,6vw,44px);color:var(--red);font-variant-numeric:tabular-nums}
-.local-data-table{max-width:100%;overflow:auto;margin:16px 0;border:1px solid var(--line);border-radius:5px;background:#fff}
+.local-data-table{width:100%;min-width:0;max-width:100%;overflow:auto;margin:16px 0;border:1px solid var(--line);border-radius:5px;background:#fff}
 .local-data-table table{border-collapse:collapse;width:100%;font-size:14px;text-align:right}
 .local-data-table th,.local-data-table td{border-bottom:1px solid var(--line);padding:10px 12px;text-align:start}
 .local-data-table thead{background:#f1f1f2}
@@ -1014,6 +1015,8 @@ header .menu-panel nav{display:block;border:0;width:100%;max-width:none;padding:
 .living-latest .living-stat-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
 .living-latest .living-stat strong{font-size:clamp(18px,3vw,24px)}
 .living-update{border-inline-start:3px solid var(--red);padding:12px;background:#f5f5f6}
+/* Confine the wide RTL comparison to its own scroll region; never size the flex page by the table. */
+.living-comparison-table{overflow-x:auto;overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch}
 .living-comparison-table table{min-width:580px}
 .living-comparison-table td{font-variant-numeric:tabular-nums;vertical-align:middle}
 .living-comparison-table tbody tr:nth-child(even){background:#fafafa}

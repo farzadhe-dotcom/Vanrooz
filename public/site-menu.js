@@ -1,6 +1,7 @@
 // Enhancement for the same native disclosure used by server-rendered and client pages.
 (function () {
   const menu = () => document.querySelector("details.site-menu[open]");
+  const guideMenu = () => document.querySelector("details.guide-nav-dropdown[open]");
   function close(d) {
     d.open = false;
     d.querySelector(":scope > summary")?.focus();
@@ -9,6 +10,8 @@
     const button = event.target.closest?.("[data-menu-close]");
     const d = button?.closest("details.site-menu");
     if (d) close(d);
+    const guide = guideMenu();
+    if (guide && !guide.contains(event.target)) guide.open = false;
   });
   document.addEventListener("toggle", (event) => {
     const d = event.target;
@@ -20,7 +23,14 @@
   }, true);
   document.addEventListener("keydown", (event) => {
     const d = menu();
-    if (!d) return;
+    if (!d) {
+      const guide = guideMenu();
+      if (guide && event.key === "Escape") {
+        event.preventDefault();
+        close(guide);
+      }
+      return;
+    }
     if (event.key === "Escape") {
       event.preventDefault();
       close(d);

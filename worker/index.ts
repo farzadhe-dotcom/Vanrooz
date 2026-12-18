@@ -374,6 +374,7 @@ export default {
           databaseReadConfigured: !!env.SUPABASE_URL && !!env.SUPABASE_PUBLISHABLE_KEY,
           updatesPaused: env.UPDATES_PAUSED === "true",
           imageAIConfigured: !!env.AI,
+          indexNowPublicationNotifications: true,
         });
       if (url.pathname.startsWith("/api/admin/")) {
         if (!(await owner(request, env)))

@@ -289,5 +289,5 @@ export function infoBody(page:"about"|"contact",configured:unknown){
 }
 export function sitemapXml(paths:{path:string;lastmod?:string}[]){return '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+paths.map(x=>'<url><loc>'+esc(SITE_ORIGIN+x.path)+'</loc>'+(x.lastmod?'<lastmod>'+esc(x.lastmod)+'</lastmod>':"")+'</url>').join("")+'</urlset>';}
 export function sitemapIndex(paths:string[]){return '<?xml version="1.0" encoding="UTF-8"?><sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+paths.map(path=>'<sitemap><loc>'+esc(SITE_ORIGIN+path)+'</loc></sitemap>').join("")+'</sitemapindex>';}
-export const robotsTxt="User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: "+SITE_ORIGIN+"/sitemap.xml\n";
+export const robotsTxt=["*","bingbot","OAI-SearchBot","PerplexityBot"].map(agent=>"User-agent: "+agent+"\nAllow: /\nDisallow: /api/\n").join("\n")+"\nSitemap: "+SITE_ORIGIN+"/sitemap.xml\n";
 

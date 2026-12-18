@@ -1,4 +1,5 @@
 import { seoResponse } from "./seo";
+import { notifyPublishedNews } from "./indexnow";
 import { publicContactEmail } from "../shared/contact";
 import { refreshStoryImages, attachStoryImages } from "./story-images";
 import {
@@ -292,6 +293,14 @@ export class DailyEdition extends WorkflowEntrypoint<Env, { day: string }> {
           p_processed: processed,
         }),
       );
+      // The publication is already committed. Notify only on successful new publication.
+      // Search notification is best-effort and must never fail a news edition.
+      const indexNow = published ? await step.do("notify IndexNow of publication", {
+        retries: { limit: 0, delay: "1 second" }, timeout: "30 seconds"
+      }, () => notifyPublishedNews(edition.articles)).catch(() => {
+        console.warn("INDEXNOW_STEP_FAILED");
+        return { outcome: "step_failed", submitted: 0 };
+      }) : null;
       await step.do("record metrics", RETRY, () =>
         db(this.env, `runs?id=eq.${encodeURIComponent(run)}`, {
           method: "PATCH",
@@ -301,6 +310,7 @@ export class DailyEdition extends WorkflowEntrypoint<Env, { day: string }> {
               stopCode:stopCode||null,
               events: publishedEvents.length,
               searchCalls: 0,
+              indexNow,
             },
           }),
         }),
@@ -455,3 +465,4 @@ export default {
     }
   },
 } satisfies ExportedHandler<Env>;
+

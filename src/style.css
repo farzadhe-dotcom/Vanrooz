@@ -1081,3 +1081,19 @@ header .menu-panel nav{display:block;border:0;width:100%;max-width:none;padding:
 
 /* Keep the homepage's semantic H1 in the existing headline layout. */
 .section-title .home-main-title{font-size:clamp(19px,3vw,25px);line-height:1.6;min-width:0}
+
+/* Official public-data guide */
+.live-home-link{background:#f3f3f4;margin-block:10px 14px}
+.live-info-page h1{font-size:clamp(25px,4vw,36px);line-height:1.65;margin-block:10px}
+.live-info-page>p,.live-section>p{font-size:14px;line-height:1.9}
+.live-section{margin-block:26px}
+.live-section .section-title h2{font-size:clamp(19px,3vw,25px)}
+.live-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-block:14px}
+.live-card{min-width:0;padding:16px;border:1px solid #ddd;border-radius:5px;background:#fff;color:#333}
+.live-card h3{font-size:16px;margin:0 0 8px}
+.live-card p{margin:5px 0 0;font-size:13px;line-height:1.7}
+.live-card small,.live-attribution{font-size:12px;color:#5a5a5a}
+.live-temperature,.live-rate{font-size:27px;font-weight:800;text-align:right;line-height:1.4}
+.live-card a,.live-attribution a{color:var(--brand-red);text-decoration:underline}
+.live-unavailable{font-size:14px;color:#5a5a5a}
+@media(max-width:480px){.live-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.live-card{padding:11px}.live-temperature,.live-rate{font-size:22px}}

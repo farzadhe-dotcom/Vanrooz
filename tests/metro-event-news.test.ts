@@ -21,3 +21,24 @@ describe("metro event news",()=>{
  });
 });
 it("preserves original event guide and home access without changing filters",()=>{const url=new URL("https://parsivancouver.com/?topic=events&period=all");const body=eventBody([event],url);const shell='<html><head><title>old</title></head><body><div id="root"></div></body></html>';const html=renderDocument(shell,body,{title:"رویدادها",description:"رویدادها",path:"/?topic=events"},{legacyEvents:true,client:true});expect(html).not.toContain('class="newsroom-nav"');expect(html).toContain('class="event-controls"');expect(html).toContain('name="eventCity"');expect(html).toContain('name="period"');const home=homeBody([],[],new URL("https://parsivancouver.com/"),[event],now);expect(home).toContain('class="events-home-link"');expect(home).toContain(event.title);});
+
+
+it("keeps regional events in the correct city and province with local times and separate pages",async()=>{
+ const {allEventCards,eventDate,regionalEventsPath}=await import("../shared/metro-event-news");
+ const {regionalEventBody}=await import("../worker/seo-html");
+ const {navigationAvailability}=await import("../shared/newsroom-home");
+ const toronto={...event,id:"toronto-test",city:"toronto",title:"کنسرت تورنتو",occurrences:[{start:"2026-12-18T20:00:00-05:00",end:null}]};
+ const montreal={...toronto,id:"montreal-test",city:"montreal",title:"کنسرت مونترال"};
+ expect(metroEventCards([event,toronto,montreal],"vancouver","all","",now).map(e=>e.id)).toEqual([event.id]);
+ expect(metroEventCards([event,toronto,montreal],"toronto","all","",now).map(e=>e.id)).toEqual([toronto.id]);
+ expect(metroEventCards([event,toronto,montreal],"ontario","news","",now).map(e=>e.id)).toEqual([toronto.id]);
+ expect(allEventCards([event,toronto,montreal],now)).toHaveLength(3);
+ expect(eventDate(toronto.occurrences[0].start,"toronto")).not.toBe(eventDate(toronto.occurrences[0].start,"vancouver"));
+ expect(regionalEventBody([event,toronto,montreal],"toronto",now)).toContain(toronto.title);
+ expect(regionalEventBody([event,toronto,montreal],"toronto",now)).not.toContain(montreal.title);
+ expect(regionalEventBody([event,toronto,montreal],undefined,now)).toContain(regionalEventsPath("toronto"));
+ expect(homeBody([],[],new URL("https://parsivancouver.com/?city=toronto"),[event,toronto,montreal],now)).toContain(toronto.title);
+ expect(catalogEventBody(allEventCards([toronto],now)[0])).toContain(regionalEventsPath("toronto"));
+ expect(navigationAvailability([],[toronto],now).regions).toContain("toronto");
+ expect(eventBody([toronto],new URL("https://parsivancouver.com/?topic=events&period=all"))).not.toContain(toronto.title);
+});

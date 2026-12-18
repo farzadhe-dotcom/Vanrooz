@@ -19,14 +19,14 @@ import {db,type Env} from "./db";
 import {attachStoryImages} from "./story-images";
 import {editionSchema} from "../shared/schema";
 import {catalogItem,type CatalogItem} from "../shared/city-events";
-import {metroEventCards,metroEventPath,showsMetroEvents} from "../shared/metro-event-news";
+import {allEventCards,allEventsPath,isRegionalEventCity,regionalEventCities,regionalEventsPath,regionalEventsTitle,metroEventPath} from "../shared/metro-event-news";
 import {validRegion} from "../shared/regions";
 import {browseState,browseResults,browsePath} from "../shared/browse";
 import {editorialHome,isEditorialHome,navigationAvailability} from "../shared/newsroom-home";
 import {validTopic} from "../shared/topics";
 import {localDay,validDay,shiftDay} from "../shared/date";
 import {SITE_ORIGIN,SITE_DESCRIPTION,articlePath,validArticleId} from "../shared/site-pages";
-import {renderDocument,articleBody,immigrationGuideArticleBody,lifeGuideArticleBody,economyGuideArticleBody,provincialGuideArticleBody,guideIndexBody,vancouverGuideIndexBody,vancouverGuideArticleBody,torontoGuideIndexBody,torontoGuideArticleBody,montrealGuideIndexBody,montrealGuideArticleBody,ottawaGuideIndexBody,ottawaGuideArticleBody,calgaryGuideIndexBody,calgaryGuideArticleBody,edmontonGuideIndexBody,edmontonGuideArticleBody,expandedIndexBody,expandedArticleBody,homeBody,eventBody,catalogEventBody,infoBody,archiveBody,sitemapXml,sitemapIndex,robotsTxt,type MetaData} from "./seo-html";
+import {renderDocument,articleBody,immigrationGuideArticleBody,lifeGuideArticleBody,economyGuideArticleBody,provincialGuideArticleBody,guideIndexBody,vancouverGuideIndexBody,vancouverGuideArticleBody,torontoGuideIndexBody,torontoGuideArticleBody,montrealGuideIndexBody,montrealGuideArticleBody,ottawaGuideIndexBody,ottawaGuideArticleBody,calgaryGuideIndexBody,calgaryGuideArticleBody,edmontonGuideIndexBody,edmontonGuideArticleBody,expandedIndexBody,expandedArticleBody,homeBody,eventBody,regionalEventBody,catalogEventBody,infoBody,archiveBody,sitemapXml,sitemapIndex,robotsTxt,type MetaData} from "./seo-html";
 import {allImmigrationGuides,getImmigrationGuide} from "../shared/immigration-guides";
 import {immigrationGuideContent,guidesReviewedOn} from "../shared/immigration-guide-content";
 import {allLifeGuides,getLifeGuide,lifeGuideReviewedOn} from "../shared/life-guides";
@@ -62,7 +62,7 @@ export async function seoResponse(request:Request,env:Env):Promise<Response|null
   }
   return xml(sitemapIndex(["/sitemap-pages.xml",...[...months].map(m=>"/sitemap-"+m+".xml")]));
  }
- if(path==="/sitemap-pages.xml")return xml(sitemapXml([{path:"/"},{path:"/about"},{path:"/contact"},...Object.values(guideNavigation).map(g=>({path:g.path})),...allImmigrationGuides.map(g=>({path:g.articlePath,lastmod:guidesReviewedOn})),...allLifeGuides.map(g=>({path:g.articlePath,lastmod:lifeGuideReviewedOn})),...allEconomyGuides.map(g=>({path:g.articlePath,lastmod:economyGuideReviewedOn})),...provincialGuides.map(g=>({path:g.articlePath,lastmod:provincialReviewedOn})),{path:vancouverGuidePath,lastmod:vancouverGuideReviewedOn},...allVancouverGuides.map(g=>({path:g.articlePath,lastmod:vancouverGuideReviewedOn})), {path:torontoGuidePath,lastmod:torontoGuideReviewedOn},...allTorontoGuides.map(g=>({path:g.articlePath,lastmod:torontoGuideReviewedOn})),{path:montrealGuidePath,lastmod:montrealGuideReviewedOn},...allMontrealGuides.map(g=>({path:g.articlePath,lastmod:montrealGuideReviewedOn})),{path:ottawaGuidePath,lastmod:ottawaGuideReviewedOn},...allOttawaGuides.map(g=>({path:g.articlePath,lastmod:ottawaGuideReviewedOn})),{path:calgaryGuidePath,lastmod:calgaryGuideReviewedOn},...allCalgaryGuides.map(g=>({path:g.articlePath,lastmod:calgaryGuideReviewedOn})),{path:edmontonGuidePath,lastmod:edmontonGuideReviewedOn},...allEdmontonGuides.map(g=>({path:g.articlePath,lastmod:edmontonGuideReviewedOn})),...expandedCollections.map(c=>({path:c.path,lastmod:expandedReviewedOn})),...allExpandedGuides.map(g=>({path:g.articlePath,lastmod:expandedReviewedOn})),{path:cityServicesPath,lastmod:cityServicesReviewedOn},...cityServiceCollections.map(c=>({path:c.path,lastmod:cityServicesReviewedOn})),...allCityServiceGuides.map(g=>({path:g.articlePath,lastmod:cityServicesReviewedOn})),{path:localDirectoryPath,lastmod:directoryReviewedOn},...localTopics.map(([t])=>({path:localTopicPath(t),lastmod:directoryReviewedOn})),...cityServiceIds.map(c=>({path:localCityPath(c),lastmod:directoryReviewedOn})),...cityServiceIds.flatMap(c=>localTopics.map(([t])=>({path:localCityTopicPath(c,t),lastmod:t==="businesses"&&regionalBusinessDirectories[c]?regionalBusinessesReviewedOn:directoryReviewedOn})))]));
+ if(path==="/sitemap-pages.xml")return xml(sitemapXml([{path:"/"},{path:"/about"},{path:"/contact"},{path:allEventsPath},...regionalEventCities.map(city=>({path:regionalEventsPath(city)})),...Object.values(guideNavigation).map(g=>({path:g.path})),...allImmigrationGuides.map(g=>({path:g.articlePath,lastmod:guidesReviewedOn})),...allLifeGuides.map(g=>({path:g.articlePath,lastmod:lifeGuideReviewedOn})),...allEconomyGuides.map(g=>({path:g.articlePath,lastmod:economyGuideReviewedOn})),...provincialGuides.map(g=>({path:g.articlePath,lastmod:provincialReviewedOn})),{path:vancouverGuidePath,lastmod:vancouverGuideReviewedOn},...allVancouverGuides.map(g=>({path:g.articlePath,lastmod:vancouverGuideReviewedOn})), {path:torontoGuidePath,lastmod:torontoGuideReviewedOn},...allTorontoGuides.map(g=>({path:g.articlePath,lastmod:torontoGuideReviewedOn})),{path:montrealGuidePath,lastmod:montrealGuideReviewedOn},...allMontrealGuides.map(g=>({path:g.articlePath,lastmod:montrealGuideReviewedOn})),{path:ottawaGuidePath,lastmod:ottawaGuideReviewedOn},...allOttawaGuides.map(g=>({path:g.articlePath,lastmod:ottawaGuideReviewedOn})),{path:calgaryGuidePath,lastmod:calgaryGuideReviewedOn},...allCalgaryGuides.map(g=>({path:g.articlePath,lastmod:calgaryGuideReviewedOn})),{path:edmontonGuidePath,lastmod:edmontonGuideReviewedOn},...allEdmontonGuides.map(g=>({path:g.articlePath,lastmod:edmontonGuideReviewedOn})),...expandedCollections.map(c=>({path:c.path,lastmod:expandedReviewedOn})),...allExpandedGuides.map(g=>({path:g.articlePath,lastmod:expandedReviewedOn})),{path:cityServicesPath,lastmod:cityServicesReviewedOn},...cityServiceCollections.map(c=>({path:c.path,lastmod:cityServicesReviewedOn})),...allCityServiceGuides.map(g=>({path:g.articlePath,lastmod:cityServicesReviewedOn})),{path:localDirectoryPath,lastmod:directoryReviewedOn},...localTopics.map(([t])=>({path:localTopicPath(t),lastmod:directoryReviewedOn})),...cityServiceIds.map(c=>({path:localCityPath(c),lastmod:directoryReviewedOn})),...cityServiceIds.flatMap(c=>localTopics.map(([t])=>({path:localCityTopicPath(c,t),lastmod:t==="businesses"&&regionalBusinessDirectories[c]?regionalBusinessesReviewedOn:directoryReviewedOn})))]));
  const month=/^\/sitemap-(\d{4}-\d{2})\.xml$/.exec(path)?.[1];
  if(month){
   const first=month+"-01";
@@ -76,6 +76,12 @@ export async function seoResponse(request:Request,env:Env):Promise<Response|null
    if(rows.length<500)break;
   }
   return xml(sitemapXml(entries));
+ }
+ if(path===allEventsPath||path.startsWith(allEventsPath+"/")){
+  const city=path===allEventsPath?undefined:path.slice(allEventsPath.length+1);
+  if(city!==undefined&&!isRegionalEventCity(city))return notFound(env);
+  const items=await readCatalog(env);
+  return page(env,regionalEventBody(items,city),{title:city?regionalEventsTitle(city):"رویدادها و کنسرت‌های شهرهای کانادا",description:city?"کنسرت‌ها، کریسمس، جشن‌ها و برنامه‌های شبانه "+regionLabel(city)+" به فارسی؛ زمان محلی و منبع رسمی.":"رویدادهای پیش روی شهرهای بزرگ کانادا به تفکیک شهر.",path,collection:true});
  }
  if(path==="/about"||path==="/contact"){
   const about=path==="/about";
@@ -205,10 +211,12 @@ export async function seoResponse(request:Request,env:Env):Promise<Response|null
    const items=await readCatalog(env);
    const eventId=url.searchParams.get("catalogEvent");
    if(eventId!==null){
-    const e=metroEventCards(items,"vancouver","all","").find(e=>e.id===eventId);
+    const e=allEventCards(items).find(e=>e.id===eventId);
     if(!e)return notFound(env);
     return page(env,catalogEventBody(e),{title:e.title,description:e.description,path:metroEventPath(e.id)},{legacyEvents:true});
    }
+   const requestedCity=url.searchParams.get("city");
+   if(requestedCity&&isRegionalEventCity(requestedCity))return Response.redirect(SITE_ORIGIN+regionalEventsPath(requestedCity),302);
    return page(env,eventBody(items,url),{title:"رویدادهای ایرانی و کنسرت‌های ونکوور",description:"رویدادهای ایرانی و فارسی‌زبان مترو ونکوور، کنسرت‌ها، جشنواره‌ها و تفریحات شهری؛ زمان، مکان و اطلاعات برنامه‌ها از منابع برگزارکنندگان.",path:"/?topic=events",collection:true},{client:true,legacyEvents:true});
   }
   const state=browseState(url),day=state.day;

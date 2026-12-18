@@ -23,7 +23,7 @@ import "./style.css";
 import CityEvents from "./CityEvents";
 import {browseRegion,browsePath,provinceOptions,browseMatches,browseState,type BrowseState} from "../shared/browse";
 import {catalogItem,type CatalogItem} from "../shared/city-events";
-import {showsMetroEvents,metroEventCards,metroEventPath,eventDate,eventPlace,eventType,type MetroEventCard} from "../shared/metro-event-news";
+import {showsMetroEvents,metroEventCards,metroEventPath,eventDate,eventPlace,eventType,eventRegionTitle,isRegionalEventCity,regionalEventsPath,type MetroEventCard} from "../shared/metro-event-news";
 import {eventImage} from "../shared/event-image";
 import {articlePath,INSTAGRAM_URL,INSTAGRAM_HANDLE} from "../shared/site-pages";
 import { InfoPage, InfoLinks, infoPagePath } from "./InfoPage";
@@ -132,7 +132,7 @@ function Story({
     </article>
   );
 }
-function MetroEventStory({e}:{e:MetroEventCard}) {return <article className="story metro-event-story"><Photo image={eventImage(e)} showCredits/><div className="story-copy"><div className="meta"><span>رویداد · {eventType(e)}</span><time dateTime={e.slots[0].start}>{eventDate(e.slots[0].start)}</time></div><h2><a href={metroEventPath(e.id)}>{e.title}</a></h2><p>{e.description}</p><span className="source">{eventPlace(e)}{e.price?" · "+e.price:""}</span></div></article>;}
+function MetroEventStory({e}:{e:MetroEventCard}) {return <article className="story metro-event-story"><Photo image={eventImage(e)} showCredits/><div className="story-copy"><div className="meta"><span>رویداد · {eventType(e)}</span><time dateTime={e.slots[0].start}>{eventDate(e.slots[0].start,e.city)}</time></div><h2><a href={metroEventPath(e.id)}>{e.title}</a></h2><p>{e.description}</p><span className="source">{eventPlace(e)}{e.price?" · "+e.price:""}</span></div></article>;}
 function EventCard({ e, onOpen }: { e: EventItem; onOpen: () => void }) {
   const status = occurrenceStatus(e.occurrences);
   return (
@@ -345,7 +345,7 @@ function App() {
       <main>
         <div className="browse-controls"><div className="region-switch" aria-label="انتخاب منطقه"><a href="/?city=vancouver" aria-current={city==="vancouver"?"page":undefined}>مترو ونکوور</a><details className="region-dropdown" data-active={city!=="vancouver"?"true":undefined}><summary>کل کانادا <span aria-hidden="true">▾</span></summary><div className="region-menu">{provinceOptions.filter(([id])=>id!=="vancouver"&&(id==="all"||isAddedRegion(id)||id==="quebec"||id==="montreal"||id==="ottawa"||id==="ontario"||id==="calgary"||id==="edmonton"||id==="alberta"||mergeNews(feed).some(a=>matchesRegion(a,id)))).map(([id,label])=><a key={id} className={regionParent(id)?"region-child":undefined} aria-current={city===id?"page":undefined} href={browsePath({...browseState(new URL(location.href)),city:id,page:1})}>{label}</a>)}</div></details></div></div>
         <nav className={tab==="events"?undefined:"newsroom-nav"} aria-label="بخش‌های خبری"><div role="tablist" className="ssr-topics">{tabs.filter(([id])=>id!=="all").map(([id,label])=>{
-          const parent=<a id={`tab-${id}`} href={id==="events"?"/?topic=events":browsePath({topic:id,city})} aria-current={tab===id?"page":undefined}>{label}</a>;
+          const parent=<a id={`tab-${id}`} href={id==="events"?(isRegionalEventCity(city)?regionalEventsPath(city):"/?topic=events"):browsePath({topic:id,city})} aria-current={tab===id?"page":undefined}>{label}</a>;
           return isGuideTopic(id)&&tab!=="events"?<div key={id} className="guide-nav-group">{parent}<details className="guide-nav-dropdown" name="guide-navigation"><summary aria-label={"زیرمنوی "+label}><span aria-hidden="true">▾</span></summary><div className="guide-nav-panel"><a href={guideNavigation[id].path}>{guideNavigation[id].label}</a>{id==="life"&&<><a href={cityServicesPath}>{cityServicesTitle}</a><a href={localDirectoryPath}>{localDirectoryTitle}</a><a href={localTopicPath("cost-of-living")}>{localTopicTitle("cost-of-living")}</a></>}{id==="economy"&&<><a href={localTopicPath("jobs")}>{localTopicTitle("jobs")}</a><a href={localTopicPath("cost-of-living")}>{localTopicTitle("cost-of-living")}</a><a href={localTopicPath("deals")}>{localTopicTitle("deals")}</a></>}</div></details></div>:<React.Fragment key={id}>{parent}</React.Fragment>;
         })}</div></nav>
         <div
@@ -525,7 +525,7 @@ function App() {
               {tab !== "events" && (news.length > 4 || metroEvents.length>0) && (
                 <section>
                   <div className="section-title">
-                    <h2>{metroEvents.length?"خبرها و رویدادهای مترو ونکوور":"خبرهای بیشتر"}</h2>
+                    <h2>{metroEvents.length?"خبرها و رویدادهای "+eventRegionTitle(city):"خبرهای بیشتر"}</h2>
                     <span>{metroEvents.length?"رویدادهای پیش رو":day ? dateLabels(day).fa : "به‌ترتیب زمان انتشار"}</span>
                   </div>
                   <div className="news-grid">

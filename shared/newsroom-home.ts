@@ -3,7 +3,7 @@ import {topics,matchesTopic,articleTopics,type Topic} from "./topics";
 import {regions,articleRegions,matchesRegion,type Region} from "./regions";
 import {mergeNews} from "./feed";
 import {browseMatches,browsePath,browseState} from "./browse";
-import {metroEventCards,type MetroEventCard} from "./metro-event-news";
+import {metroEventCards,allEventCards,catalogRegion,type MetroEventCard} from "./metro-event-news";
 import type {CatalogItem} from "./city-events";
 export const topTopics:Topic[]=["all","news","immigration","economy","life","events"];
 export const extraTopics:Topic[]=["health","culture","sports"];
@@ -11,8 +11,8 @@ export type NavAvailability={topics:Topic[];regions:Region[]};
 export const orderedNews=(editions:Edition[])=>mergeNews(editions).sort((a,b)=>Date.parse(b.publishedAt)-Date.parse(a.publishedAt)||a.id.localeCompare(b.id));
 export function isEditorialHome(url:URL){return !["topic","city","date","q","page","archive","event","article","catalogEvent"].some(k=>url.searchParams.has(k));}
 export function navigationAvailability(editions:Edition[],catalog:CatalogItem[]=[],now=new Date()):NavAvailability{
- const all=orderedNews(editions),events=metroEventCards(catalog,"vancouver","all","",now);
- return {topics:topics.filter(([id])=>id==="all"||id==="immigration"||id==="life"||id==="economy"||(id==="events"?events.length>0:all.some(a=>matchesTopic(a,id)))).map(([id])=>id),regions:regions.filter(([id])=>id!=="all"&&all.some(a=>browseMatches(a,id))).map(([id])=>id)};
+ const all=orderedNews(editions),events=allEventCards(catalog,now);
+ return {topics:topics.filter(([id])=>id==="all"||id==="immigration"||id==="life"||id==="economy"||(id==="events"?events.length>0:all.some(a=>matchesTopic(a,id)))).map(([id])=>id),regions:regions.filter(([id])=>id!=="all"&&(all.some(a=>browseMatches(a,id))||events.some(e=>catalogRegion(e.city)===id)||metroEventCards(catalog,id,"all","",now).length>0)).map(([id])=>id)};
 }
 export function topicPath(id:Topic){return id==="all"?"/":browsePath({topic:id});}
 export const topicLabel=(id:Topic)=>topics.find(x=>x[0]===id)![1];

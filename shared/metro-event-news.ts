@@ -1,15 +1,32 @@
 import {filterCatalog,cityLabel,eventCities,eventCategories,type CatalogItem} from "./city-events";
+import {regionLabel,regionParent,validRegion} from "./regions";
 import {TZ} from "./date";
 import type {Topic} from "./topics";
-export function showsMetroEvents(city:string,topic:Topic,day:string){return city==="vancouver"&&!day&&["all","news","culture"].includes(topic);}
+// The original Metro Vancouver event guide keeps its existing neighbourhood filters.
+export const regionalEventCities=["toronto","montreal","calgary","edmonton","ottawa","winnipeg","quebec-city","hamilton","halifax"] as const;
+export type RegionalEventCity=typeof regionalEventCities[number];
+export const isRegionalEventCity=(city:string):city is RegionalEventCity=>regionalEventCities.some(c=>c===city);
+export const isMetroCatalogCity=(city:string)=>city!=="all"&&eventCities.some(([id])=>id===city);
+export const catalogRegion=(city:string)=>isMetroCatalogCity(city)?"vancouver":isRegionalEventCity(city)?city:undefined;
+export const allEventsPath="/guides/events";
+export const regionalEventsPath=(city:RegionalEventCity)=>allEventsPath+"/"+city;
+export const regionalEventsTitle=(city:RegionalEventCity)=>"رویدادها، کنسرت‌ها و تفریحات "+regionLabel(city);
+export function showsMetroEvents(city:string,topic:Topic,day:string){return (city==="vancouver"||isRegionalEventCity(city)||regionalEventCities.some(c=>regionParent(c)===city))&&!day&&["all","news","culture"].includes(topic);}
+export function allEventCards(items:CatalogItem[],now=new Date()){
+ const unique=new Map(items.filter(e=>catalogRegion(e.city)).map(e=>[e.id,e]));
+ return filterCatalog([...unique.values()],"all","all","all",now);
+}
 export function metroEventCards(items:CatalogItem[],city:string,topic:Topic,day:string,now=new Date()){
  if(!showsMetroEvents(city,topic,day))return [];
- const known=new Set<string>(eventCities.filter(([id])=>id!=="all").map(([id])=>id));
- const unique=new Map(items.filter(e=>known.has(e.city)).map(e=>[e.id,e]));
- return filterCatalog([...unique.values()],"all","all","all",now);
+ return allEventCards(items,now).filter(e=>{
+  const region=catalogRegion(e.city)!;
+  return region===city||(city!=="vancouver"&&region!=="vancouver"&&regionParent(region)===city);
+ });
 }
 export type MetroEventCard=ReturnType<typeof metroEventCards>[number];
 export function metroEventPath(id:string){return "/?"+new URLSearchParams({topic:"events",catalogEvent:id}).toString();}
-export function eventDate(value:string){return new Intl.DateTimeFormat("fa-IR",{timeZone:TZ,dateStyle:"medium",timeStyle:"short"}).format(new Date(value));}
-export function eventPlace(e:CatalogItem){return cityLabel(e.city)+(e.venue?" · "+e.venue:"");}
+export function catalogTimeZone(city:string){return city==="calgary"||city==="edmonton"?"America/Edmonton":city==="winnipeg"?"America/Winnipeg":city==="halifax"?"America/Halifax":isRegionalEventCity(city)?"America/Toronto":TZ;}
+export function eventDate(value:string,city="vancouver"){return new Intl.DateTimeFormat("fa-IR",{timeZone:catalogTimeZone(city),dateStyle:"medium",timeStyle:"short"}).format(new Date(value));}
+export function eventPlace(e:CatalogItem){return (isRegionalEventCity(e.city)?regionLabel(e.city):cityLabel(e.city))+(e.venue?" · "+e.venue:"");}
 export function eventType(e:CatalogItem){return e.persian?"رویداد ایرانی / فارسی‌زبان":eventCategories.find(([id])=>id===e.category)?.[1]||"رویداد";}
+export function eventRegionTitle(city:string){return city==="vancouver"?"مترو ونکوور":regionLabel(validRegion(city));}

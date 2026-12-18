@@ -1,8 +1,9 @@
+import {load} from "cheerio";
 // Public Canadian data, retrieved on demand, cached at the edge; no API credentials.
 export const liveInfoPath="/guides/live";
 export const liveInfoTitle="اطلاعات روزانه کانادا | آب‌وهوا و نرخ ارز";
 const weatherBase="https://api.weather.gc.ca/collections/citypageweather-realtime/items";
-const ratesUrl="https://www.bankofcanada.ca/valet/observations/FX_RATES_DAILY/json?recent=1";
+const ratesUrl="https://www.bankofcanada.ca/valet/observations/group/FX_RATES_DAILY/json?recent=1";
 const weatherSource="https://weather.gc.ca/";
 const bankSource="https://www.bankofcanada.ca/rates/exchange/daily-exchange-rates/";
 const cities=[
@@ -54,6 +55,37 @@ async function json(url:string,ttl:number):Promise<unknown>{
   return response.ok?await response.json():null;
  }catch{return null;}
 }
+// The Bank also publishes the same daily observations in its official HTML table.
+const bankLabels:Record<string,string>={"US dollar":"USD","European euro":"EUR","UK pound sterling":"GBP","Australian dollar":"AUD","Swiss franc":"CHF","Chinese renminbi":"CNY","Japanese yen":"JPY","Turkish lira":"TRY"};
+export function parseBankTable(html:string){
+ const $=load(html);
+ for(const table of $("table").toArray()){
+  const rows=$(table).find("tr").toArray();
+  if(!rows.length)continue;
+  const headings=$(rows[0]).find("th,td").toArray().map(cell=>$(cell).text().trim().replace(/[‐‑‒–—−]/g,"-"));
+  const day=headings[headings.length-1];
+  if(!day||!/^\d{4}-\d{2}-\d{2}$/.test(day))continue;
+  const obs:Record<string,unknown>={d:day};
+  for(const row of rows.slice(1)){
+   const cells=$(row).find("th,td").toArray().map(cell=>$(cell).text().trim());
+   if(cells.length!==headings.length)continue;
+   const code=bankLabels[cells[0]];
+   if(code)obs["FX"+code+"CAD"]={v:cells[cells.length-1]};
+  }
+  const rates=parseRates({observations:[obs]});
+  if(rates)return rates;
+ }
+ return null;
+}
+async function getRates(){
+ const api=parseRates(await json(ratesUrl,1800));
+ if(api)return {...api,viaApi:true};
+ try{
+  const response=await fetch(bankSource,{headers:{Accept:"text/html"},signal:AbortSignal.timeout(4500),cf:{cacheEverything:true,cacheTtlByStatus:{"200-299":1800,"400-499":60,"500-599":0}}});
+  const table=response.ok?parseBankTable(await response.text()):null;
+  return table?{...table,viaApi:false}:null;
+ }catch{return null;}
+}
 async function getWeather(city:City){
  const raw=await json(weatherBase+"/"+city.code+"?f=json&lang=en",600);
  const direct=parseWeather(raw,city.en);
@@ -68,12 +100,12 @@ const faNumber=new Intl.NumberFormat("fa-IR",{maximumFractionDigits:6});
 function observedTime(value:string,zone:string){return new Intl.DateTimeFormat("fa-IR",{timeZone:zone,month:"short",day:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(value));}
 const a=(url:string,label:string)=>'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+'</a>';
 export async function liveInfoBody(){
- const [data,rates]=await Promise.all([Promise.all(cities.map(getWeather)),json(ratesUrl,1800).then(parseRates)]);
+ const [data,rates]=await Promise.all([Promise.all(cities.map(getWeather)),getRates()]);
  return '<section class="guide-index-page live-info-page"><a class="back" href="/">بازگشت به صفحه اصلی ←</a><h1>اطلاعات روزانه کانادا</h1><p>آب‌وهوای شهرهای کانادا و نرخ رسمی ارز به دلار کانادا، مستقیماً از منابع رسمی.</p>'+
  '<section class="live-section"><div class="section-title"><h2>آب‌وهوای ۱۰ شهر کانادا</h2></div><div class="live-grid">'+cities.map((city,i)=>{
   const weather=data[i],url="https://weather.gc.ca/en/location/index.html?coords="+city.lat+","+city.lon;
   const stale=weather&&Date.now()-Date.parse(weather.timestamp)>3*3600000;
   return '<article class="live-card"><h3>'+city.name+'</h3>'+(weather?'<div class="live-temperature" dir="ltr">'+esc(faNumber.format(weather.temperature))+' °C</div><p>'+esc(weather.condition||"وضعیت اعلام نشده")+'</p><small>'+(stale?"آخرین گزارش موجود (قدیمی): ":"زمان گزارش محلی: ")+esc(observedTime(weather.timestamp,city.tz))+'</small>':'<p class="live-unavailable">دادهٔ فعلی در دسترس نیست.</p>')+'<p>'+a(url,"پیش‌بینی و هشدارهای رسمی")+'</p></article>';
  }).join("")+'</div><p class="live-attribution">منبع: '+a(weatherSource,"Environment and Climate Change Canada")+' · '+a("https://eccc-msc.github.io/open-data/licence/readme_en/","مجوز داده‌های هواشناسی")+'</p></section>'+
- '<section class="live-section"><div class="section-title"><h2>نرخ ارز بانک مرکزی کانادا</h2></div>'+(rates?'<p>آخرین تاریخ اعلام‌شده: <time dir="ltr" datetime="'+esc(rates.day)+'">'+esc(rates.day)+'</time></p><div class="live-grid live-rates">'+rates.rates.map(rate=>'<article class="live-card"><h3>'+esc(rate.name)+' <small dir="ltr">'+rate.code+'</small></h3><div class="live-rate">'+esc(faNumber.format(rate.value))+' <small dir="ltr">CAD</small></div></article>').join("")+'</div>':'<p class="live-unavailable">نرخ رسمی فعلاً قابل دریافت نیست؛ به منبع اصلی مراجعه کنید.</p>')+'<p>ارزش یک واحد ارز به دلار کانادا؛ نرخ مرجع روز کاری است، نه قیمت لحظه‌ای خرید و فروش.</p><p class="live-attribution">منبع: '+a(bankSource,"Bank of Canada")+'</p></section></section>';
+ '<section class="live-section"><div class="section-title"><h2>نرخ ارز بانک مرکزی کانادا</h2></div>'+(rates?'<p>آخرین تاریخ اعلام‌شده: <time dir="ltr" datetime="'+esc(rates.day)+'">'+esc(rates.day)+'</time>'+(rates.viaApi?"":" · از جدول رسمی بانک")+'</p><div class="live-grid live-rates">'+rates.rates.map(rate=>'<article class="live-card"><h3>'+esc(rate.name)+' <small dir="ltr">'+rate.code+'</small></h3><div class="live-rate">'+esc(faNumber.format(rate.value))+' <small dir="ltr">CAD</small></div></article>').join("")+'</div>':'<p class="live-unavailable">نرخ رسمی فعلاً قابل دریافت نیست؛ به منبع اصلی مراجعه کنید.</p>')+'<p>ارزش یک واحد ارز به دلار کانادا؛ نرخ مرجع روز کاری است، نه قیمت لحظه‌ای خرید و فروش.</p><p class="live-attribution">منبع: '+a(bankSource,"Bank of Canada")+'</p></section></section>';
 }

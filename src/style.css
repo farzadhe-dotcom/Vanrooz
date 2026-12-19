@@ -1104,3 +1104,12 @@ header .menu-panel nav{display:block;border:0;width:100%;max-width:none;padding:
 .meta:has(.date-pair){flex-wrap:wrap;align-items:flex-start;gap:4px 10px}
 .live-card .date-pair{display:flex;margin-top:2px}
 @media(max-width:480px){.story.compact .date-jalali{display:none}}
+
+/* Official data directories and compact filters. */
+.public-indicators .live-card h2{font-size:16px;margin:0 0 8px}
+.park-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end;margin:16px 0;padding:14px;border:1px solid var(--line);background:#fafafa}
+.park-filters label{display:flex;flex-direction:column;gap:5px;font-size:13px;min-width:0}
+.park-filters select,.park-filters input:not([type=checkbox]){width:100%;min-width:0;padding:9px;border:1px solid #aaa;border-radius:4px;font:inherit;background:#fff}
+.park-filters .park-check{flex-direction:row;align-items:center}
+.park-card h3,.park-card p{overflow-wrap:anywhere}
+@media(max-width:520px){.park-filters{grid-template-columns:minmax(0,1fr)}.public-indicators{grid-template-columns:minmax(0,1fr)}}

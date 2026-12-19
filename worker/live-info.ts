@@ -3,7 +3,7 @@ import {datePairHtml} from "./date-html";
 import {load} from "cheerio";
 // Public Canadian data, retrieved on demand, cached at the edge; no API credentials.
 export const liveInfoPath="/guides/live";
-export const liveInfoTitle="اطلاعات روزانه کانادا | آب‌وهوا و نرخ ارز";
+export const liveInfoTitle="اطلاعات روزانه کانادا | آب‌وهوا، نرخ ارز و آمار اقتصادی";
 const weatherBase="https://api.weather.gc.ca/collections/citypageweather-realtime/items";
 const ratesUrl="https://www.bankofcanada.ca/valet/observations/group/FX_RATES_DAILY/json?recent=1";
 const weatherSource="https://weather.gc.ca/";
@@ -103,7 +103,7 @@ function observedTime(value:string,zone:string){return calendarDatePair(value,{t
 const a=(url:string,label:string)=>'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+'</a>';
 export async function liveInfoBody(){
  const [data,rates]=await Promise.all([Promise.all(cities.map(getWeather)),getRates()]);
- return '<section class="guide-index-page live-info-page"><a class="back" href="/">بازگشت به صفحه اصلی ←</a><h1>اطلاعات روزانه کانادا</h1><p>آب‌وهوای شهرهای کانادا و نرخ رسمی ارز به دلار کانادا، مستقیماً از منابع رسمی.</p>'+
+ return '<section class="guide-index-page live-info-page"><a class="back" href="/">بازگشت به صفحه اصلی ←</a><h1>اطلاعات روزانه کانادا</h1><p>آب‌وهوای شهرهای کانادا و نرخ رسمی ارز به دلار کانادا، مستقیماً از منابع رسمی.</p><a class="events-home-link live-home-link" href="/guides/live/economy">آخرین آمار اقتصاد و بازار کار کانادا ←</a>'+
  '<section class="live-section"><div class="section-title"><h2>آب‌وهوای ۱۰ شهر کانادا</h2></div><div class="live-grid">'+cities.map((city,i)=>{
   const weather=data[i],url="https://weather.gc.ca/en/location/index.html?coords="+city.lat+","+city.lon;
   const stale=weather&&Date.now()-Date.parse(weather.timestamp)>3*3600000;

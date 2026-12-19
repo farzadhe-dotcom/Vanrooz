@@ -1,3 +1,5 @@
+import {calendarDatePair,dateLabels} from "../shared/date";
+import {datePairHtml} from "./date-html";
 import {load} from "cheerio";
 // Public Canadian data, retrieved on demand, cached at the edge; no API credentials.
 export const liveInfoPath="/guides/live";
@@ -97,7 +99,7 @@ async function getWeather(city:City){
  return null;
 }
 const faNumber=new Intl.NumberFormat("fa-IR",{maximumFractionDigits:6});
-function observedTime(value:string,zone:string){return new Intl.DateTimeFormat("fa-IR",{timeZone:zone,month:"short",day:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(value));}
+function observedTime(value:string,zone:string){return calendarDatePair(value,{timeZone:zone,month:"long",day:"numeric",year:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});}
 const a=(url:string,label:string)=>'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+'</a>';
 export async function liveInfoBody(){
  const [data,rates]=await Promise.all([Promise.all(cities.map(getWeather)),getRates()]);
@@ -105,7 +107,7 @@ export async function liveInfoBody(){
  '<section class="live-section"><div class="section-title"><h2>آب‌وهوای ۱۰ شهر کانادا</h2></div><div class="live-grid">'+cities.map((city,i)=>{
   const weather=data[i],url="https://weather.gc.ca/en/location/index.html?coords="+city.lat+","+city.lon;
   const stale=weather&&Date.now()-Date.parse(weather.timestamp)>3*3600000;
-  return '<article class="live-card"><h3>'+city.name+'</h3>'+(weather?'<div class="live-temperature" dir="ltr">'+esc(faNumber.format(weather.temperature))+' °C</div><p>'+esc(weather.condition||"وضعیت اعلام نشده")+'</p><small>'+(stale?"آخرین گزارش موجود (قدیمی): ":"زمان گزارش محلی: ")+esc(observedTime(weather.timestamp,city.tz))+'</small>':'<p class="live-unavailable">دادهٔ فعلی در دسترس نیست.</p>')+'<p>'+a(url,"پیش‌بینی و هشدارهای رسمی")+'</p></article>';
+  return '<article class="live-card"><h3>'+city.name+'</h3>'+(weather?'<div class="live-temperature" dir="ltr">'+esc(faNumber.format(weather.temperature))+' °C</div><p>'+esc(weather.condition||"وضعیت اعلام نشده")+'</p><small>'+(stale?"آخرین گزارش موجود (قدیمی): ":"زمان گزارش محلی: ")+datePairHtml(observedTime(weather.timestamp,city.tz))+'</small>':'<p class="live-unavailable">دادهٔ فعلی در دسترس نیست.</p>')+'<p>'+a(url,"پیش‌بینی و هشدارهای رسمی")+'</p></article>';
  }).join("")+'</div><p class="live-attribution">منبع: '+a(weatherSource,"Environment and Climate Change Canada")+' · '+a("https://eccc-msc.github.io/open-data/licence/readme_en/","مجوز داده‌های هواشناسی")+'</p></section>'+
- '<section class="live-section"><div class="section-title"><h2>نرخ ارز بانک مرکزی کانادا</h2></div>'+(rates?'<p>آخرین تاریخ اعلام‌شده: <time dir="ltr" datetime="'+esc(rates.day)+'">'+esc(rates.day)+'</time>'+(rates.viaApi?"":" · از جدول رسمی بانک")+'</p><div class="live-grid live-rates">'+rates.rates.map(rate=>'<article class="live-card"><h3>'+esc(rate.name)+' <small dir="ltr">'+rate.code+'</small></h3><div class="live-rate">'+esc(faNumber.format(rate.value))+' <small dir="ltr">CAD</small></div></article>').join("")+'</div>':'<p class="live-unavailable">نرخ رسمی فعلاً قابل دریافت نیست؛ به منبع اصلی مراجعه کنید.</p>')+'<p>ارزش یک واحد ارز به دلار کانادا؛ نرخ مرجع روز کاری است، نه قیمت لحظه‌ای خرید و فروش.</p><p class="live-attribution">منبع: '+a(bankSource,"Bank of Canada")+'</p></section></section>';
+ '<section class="live-section"><div class="section-title"><h2>نرخ ارز بانک مرکزی کانادا</h2></div>'+(rates?'<p>آخرین تاریخ اعلام‌شده: <time datetime="'+esc(rates.day)+'">'+esc(dateLabels(rates.day).gregorian)+'</time>'+(rates.viaApi?"":" · از جدول رسمی بانک")+'</p><div class="live-grid live-rates">'+rates.rates.map(rate=>'<article class="live-card"><h3>'+esc(rate.name)+' <small dir="ltr">'+rate.code+'</small></h3><div class="live-rate">'+esc(faNumber.format(rate.value))+' <small dir="ltr">CAD</small></div></article>').join("")+'</div>':'<p class="live-unavailable">نرخ رسمی فعلاً قابل دریافت نیست؛ به منبع اصلی مراجعه کنید.</p>')+'<p>ارزش یک واحد ارز به دلار کانادا؛ نرخ مرجع روز کاری است، نه قیمت لحظه‌ای خرید و فروش.</p><p class="live-attribution">منبع: '+a(bankSource,"Bank of Canada")+'</p></section></section>';
 }

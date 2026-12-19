@@ -21,14 +21,16 @@ import { createRoot } from "react-dom/client";
 import "@fontsource-variable/vazirmatn";
 import "./style.css";
 import CityEvents from "./CityEvents";
+import DatePair from "./DatePair";
 import {browseRegion,browsePath,provinceOptions,browseMatches,browseState,type BrowseState} from "../shared/browse";
 import {catalogItem,type CatalogItem} from "../shared/city-events";
-import {showsMetroEvents,metroEventCards,metroEventPath,eventDate,eventPlace,eventType,eventRegionTitle,isRegionalEventCity,regionalEventsPath,type MetroEventCard} from "../shared/metro-event-news";
+import {showsMetroEvents,metroEventCards,metroEventPath,eventDatePair,eventPlace,eventType,eventRegionTitle,isRegionalEventCity,regionalEventsPath,type MetroEventCard} from "../shared/metro-event-news";
 import {eventImage} from "../shared/event-image";
 import {articlePath,INSTAGRAM_URL,INSTAGRAM_HANDLE} from "../shared/site-pages";
 import { InfoPage, InfoLinks, infoPagePath } from "./InfoPage";
 import {
   dateLabels,
+  calendarRangePair,
   localDay,
   occurrenceStatus,
   TZ,
@@ -94,7 +96,7 @@ function Meta({ a }: { a: Article }) {
     <div className="meta">
       <span>{a.category} · {articlePlace(a)}</span>
       <time dateTime={a.publishedAt}>
-        {dateLabels(localDay(new Date(a.publishedAt))).fa}
+        <DatePair value={dateLabels(localDay(new Date(a.publishedAt)))}/>
       </time>
     </div>
   );
@@ -132,7 +134,7 @@ function Story({
     </article>
   );
 }
-function MetroEventStory({e}:{e:MetroEventCard}) {return <article className="story metro-event-story"><Photo image={eventImage(e)} showCredits/><div className="story-copy"><div className="meta"><span>رویداد · {eventType(e)}</span><time dateTime={e.slots[0].start}>{eventDate(e.slots[0].start,e.city)}</time></div><h2><a href={metroEventPath(e.id)}>{e.title}</a></h2><p>{e.description}</p><span className="source">{eventPlace(e)}{e.price?" · "+e.price:""}</span></div></article>;}
+function MetroEventStory({e}:{e:MetroEventCard}) {return <article className="story metro-event-story"><Photo image={eventImage(e)} showCredits/><div className="story-copy"><div className="meta"><span>رویداد · {eventType(e)}</span><time dateTime={e.slots[0].start}><DatePair value={eventDatePair(e.slots[0].start,e.city)}/></time></div><h2><a href={metroEventPath(e.id)}>{e.title}</a></h2><p>{e.description}</p><span className="source">{eventPlace(e)}{e.price?" · "+e.price:""}</span></div></article>;}
 function EventCard({ e, onOpen }: { e: EventItem; onOpen: () => void }) {
   const status = occurrenceStatus(e.occurrences);
   return (
@@ -368,7 +370,7 @@ function App() {
             </div>
           ) : !edition && !metroEvents.length ? (
             <div className="empty">
-              <span className="eyebrow">پارسی ونکوور / {day ? dateLabels(day).fa : "آخرین مطالب"}</span>
+              <span className="eyebrow">پارسی ونکوور / {day ? dateLabels(day).gregorian : "آخرین مطالب"}</span>
               <h1>
                 {!day || day === localDay()
                   ? "نسخهٔ امروز هنوز منتشر نشده است"
@@ -410,7 +412,7 @@ function App() {
                   منبع: {a.sourceUrl ? <a href={a.sourceUrl} target="_blank" rel="noopener noreferrer">{a.sourceName} — متن اصلی</a> : a.sourceName}{a.sourceAuthor&&<><br/>نویسنده منبع: {a.sourceAuthor}</>}{a.primarySourceUrl&&a.primarySourceName&&<><br/>منبع اصلی تأیید: <a href={a.primarySourceUrl} target="_blank" rel="noopener noreferrer">{a.primarySourceName}</a></>}
                   <br />
                   انتشار اصلی:{" "}
-                  {dateLabels(localDay(new Date(a.publishedAt))).fa}
+                  <DatePair value={dateLabels(localDay(new Date(a.publishedAt)))}/>
                   <br />
                   گزارش فارسی پارسی ونکوور بر پایهٔ اطلاعات منبع، با کمک هوش مصنوعی.
                 </footer>
@@ -432,17 +434,7 @@ function App() {
                 <ul className="occurrences">
                   {e.occurrences.map((o) => (
                     <li key={o.start}>
-                      {new Intl.DateTimeFormat("fa-IR", {
-                        timeZone: TZ,
-                        dateStyle: "full",
-                        timeStyle: "short",
-                      }).format(new Date(o.start))}{" "}
-                      تا{" "}
-                      {new Intl.DateTimeFormat("fa-IR", {
-                        timeZone: TZ,
-                        dateStyle: "medium",
-                        timeStyle: "short",
-                      }).format(new Date(o.end))}
+                      <DatePair value={calendarRangePair(o.start,o.end,{timeZone:TZ,weekday:"long",day:"numeric",month:"long",year:"numeric",hour:"numeric",minute:"2-digit"},{timeZone:TZ,day:"numeric",month:"long",year:"numeric",hour:"numeric",minute:"2-digit"})}/>
                     </li>
                   ))}
                 </ul>
@@ -525,7 +517,7 @@ function App() {
                 <section>
                   <div className="section-title">
                     <h2>{metroEvents.length?"خبرها و رویدادهای "+eventRegionTitle(city):"خبرهای بیشتر"}</h2>
-                    <span>{metroEvents.length?"رویدادهای پیش رو":day ? dateLabels(day).fa : "به‌ترتیب زمان انتشار"}</span>
+                    <span>{metroEvents.length?"رویدادهای پیش رو":day ? dateLabels(day).gregorian : "به‌ترتیب زمان انتشار"}</span>
                   </div>
                   <div className="news-grid">
                     {metroEvents.map(e=><MetroEventStory key={"catalog-"+e.id} e={e}/>)}

@@ -1,5 +1,7 @@
 import React,{useEffect,useState} from "react";
 import {catalogItem,eventCities,eventCategories,timeFilters,filterCatalog,cityLabel,type CatalogItem,type TimeFilter} from "../shared/city-events";
+import DatePair from "./DatePair";
+import {eventRangePair} from "../shared/metro-event-news";
 import {allEventsPath,isMetroCatalogCity} from "../shared/metro-event-news";
 import {eventImage} from "../shared/event-image";
 import {eventPhotos} from "../shared/event-photos";
@@ -11,8 +13,6 @@ function CatalogPhoto({image}:{image:ImageAsset}){
  const im=broken?eventPhotos.culture:image;
  return <figure className="photo catalog-photo"><img src={im.url} alt={im.alt} loading="lazy" onError={()=>setBroken(true)}/><figcaption>{isAIImage(im)?"تصویرسازی اختصاصی؛ عکس واقعی رویداد نیست":<>عکس آرشیوی یا موضوعی · {im.creator} · <a href={im.sourceUrl} target="_blank" rel="noopener noreferrer">منبع عکس</a> · <a href={im.licenceUrl} target="_blank" rel="noopener noreferrer">{im.licence}</a> · برش نمایشی</>}</figcaption></figure>
 }
-const fmt=(s:string)=>new Intl.DateTimeFormat("fa-IR",{timeZone:"Etc/GMT+7",weekday:"short",month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}).format(new Date(s));
-const hour=(s:string)=>new Intl.DateTimeFormat("fa-IR",{timeZone:"Etc/GMT+7",hour:"2-digit",minute:"2-digit"}).format(new Date(s));
 export default function CityEvents(){
  const [items,setItems]=useState<CatalogItem[]>([]),[city,setCity]=useState(()=>eventCities.find(([id])=>id===new URLSearchParams(location.search).get("eventCity"))?.[0]||"all" as string),[category,setCategory]=useState(()=>eventCategories.find(([id])=>id===new URLSearchParams(location.search).get("category"))?.[0]||"all" as string),[period,setPeriod]=useState<TimeFilter>(()=>timeFilters.find(([id])=>id===new URLSearchParams(location.search).get("period"))?.[0]||"all"),[status,setStatus]=useState("loading"),[now,setNow]=useState(()=>new Date());
  useEffect(()=>{const ctrl=new AbortController();fetch("/api/city-events",{signal:ctrl.signal}).then(async r=>{if(!r.ok)throw Error();return r.json()}).then(d=>{setItems(catalogItem.array().parse((d as {events: unknown}).events).filter(e=>isMetroCatalogCity(e.city)));setStatus("ready")}).catch(e=>{if(e.name!=="AbortError")setStatus("error")});return()=>ctrl.abort()},[]);
@@ -31,7 +31,7 @@ export default function CityEvents(){
   {status==="loading"?<p role="status">در حال دریافت برنامه‌ها…</p>:status==="error"?<p role="alert">دریافت فهرست ممکن نشد. لطفاً صفحه را دوباره باز کنید.</p>:!results.length?<div className="events-empty"><h3>هنوز برنامه تأییدشده‌ای برای این انتخاب نداریم.</h3><p>این به معنی نبود رویداد نیست. شهر یا زمان دیگری را انتخاب کنید.</p><button className="action" onClick={()=>{setPeriod("all");setCity("all");setCategory("all")}}>همه برنامه‌های پیش رو</button></div>:<div className="catalog-grid">{results.map(e=><article className="catalog-event" key={e.id}>
    <CatalogPhoto image={eventImage(e)}/>
    <div className="catalog-meta"><span>{eventCategories.find(([id])=>id===e.category)?.[1]||"رویداد"}</span>{e.persian&&<span className="persian-label">ایرانی / فارسی‌زبان</span>}</div>
-   <h3>{e.title}</h3><p className="event-schedule">{fmt(e.slots[0].start)}{e.slots[0].end?" تا "+hour(e.slots[0].end):""}{e.slots.length>1?" · "+(e.slots.length-1).toLocaleString("fa-IR")+" نوبت دیگر":""}</p>
+   <h3>{e.title}</h3><p className="event-schedule"><DatePair value={eventRangePair(e.slots[0].start,e.slots[0].end,e.city)}/>{e.slots.length>1?" · "+(e.slots.length-1).toLocaleString("fa-IR")+" نوبت دیگر":""}</p>
    <p>{cityLabel(e.city)}{e.area==="downtown"?" · داون‌تاون":""} · <bdi>{e.venue}</bdi></p><p className="event-address" dir="ltr">{e.address}</p><p>{e.description}</p>
    <div className="event-price">{e.price}</div>{e.age&&<small>{e.age}</small>}
    <a className="event-source-link" href={e.sourceUrl} target="_blank" rel="noopener noreferrer">جزئیات و بلیت در منبع اصلی ↗</a>

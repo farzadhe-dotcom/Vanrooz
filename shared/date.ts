@@ -22,16 +22,25 @@ export function shiftDay(day: string, n: number) {
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
 }
+export type CalendarDatePair = { fa: string; gregorian: string };
+export function calendarDatePair(value: Date | string, options: Intl.DateTimeFormatOptions): CalendarDatePair {
+  const d = typeof value === "string" ? new Date(value) : value;
+  return {
+    fa: new Intl.DateTimeFormat("fa-IR-u-ca-persian-nu-arabext", options).format(d),
+    gregorian: new Intl.DateTimeFormat("fa-IR-u-ca-gregory-nu-arabext", options).format(d),
+  };
+}
+export function calendarRangePair(start: string, end: string | null | undefined, options: Intl.DateTimeFormatOptions, endOptions = options): CalendarDatePair {
+  const a = calendarDatePair(start, options);
+  if (!end) return a;
+  const b = calendarDatePair(end, endOptions);
+  return {fa: a.fa + " تا " + b.fa, gregorian: a.gregorian + " تا " + b.gregorian};
+}
 export function dateLabels(day: string) {
   const d = dayDate(day),
     tz = { timeZone: "UTC" };
   return {
-    fa: new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
-      ...tz,
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    }).format(d),
+    ...calendarDatePair(d, { ...tz, day: "numeric", month: "long", year: "numeric" }),
     faDay: new Intl.DateTimeFormat("fa-IR", { ...tz, weekday: "long" }).format(
       d,
     ),

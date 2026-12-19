@@ -1,3 +1,4 @@
+import {calendarDatePair,calendarRangePair} from "./date";
 import {filterCatalog,cityLabel,eventCities,eventCategories,type CatalogItem} from "./city-events";
 import {regionLabel,regionParent,validRegion} from "./regions";
 import type {Topic} from "./topics";
@@ -25,6 +26,9 @@ export function metroEventCards(items:CatalogItem[],city:string,topic:Topic,day:
 export type MetroEventCard=ReturnType<typeof metroEventCards>[number];
 export function metroEventPath(id:string){return "/?"+new URLSearchParams({topic:"events",catalogEvent:id}).toString();}
 export function catalogTimeZone(city:string){return city==="calgary"||city==="edmonton"?"America/Edmonton":city==="winnipeg"?"America/Winnipeg":city==="halifax"?"America/Halifax":isRegionalEventCity(city)?"America/Toronto":"Etc/GMT+7";}
+const eventDateOptions=(city:string):Intl.DateTimeFormatOptions=>({timeZone:catalogTimeZone(city),day:"numeric",month:"long",year:"numeric",hour:"numeric",minute:"2-digit"});
+export function eventDatePair(value:string,city="vancouver"){return calendarDatePair(value,eventDateOptions(city));}
+export function eventRangePair(start:string,end:string|null|undefined,city="vancouver"){return calendarRangePair(start,end,eventDateOptions(city));}
 export function eventDate(value:string,city="vancouver"){return new Intl.DateTimeFormat("fa-IR",{timeZone:catalogTimeZone(city),dateStyle:"medium",timeStyle:"short"}).format(new Date(value));}
 export function eventPlace(e:CatalogItem){return (isRegionalEventCity(e.city)?regionLabel(e.city):cityLabel(e.city))+(e.venue?" · "+e.venue:"");}
 export function eventType(e:CatalogItem){return e.persian?"رویداد ایرانی / فارسی‌زبان":eventCategories.find(([id])=>id===e.category)?.[1]||"رویداد";}

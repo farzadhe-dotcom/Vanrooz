@@ -24,14 +24,23 @@ const statcanLicence="https://www.statcan.gc.ca/en/terms-conditions/open-licence
 const indicatorLabels:Record<string,string>={
  "unemployment rate":"نرخ بیکاری",
  "employment":"تعداد شاغلان",
+ "employment level":"تعداد شاغلان",
  "employment rate":"نرخ اشتغال",
  "participation rate":"نرخ مشارکت نیروی کار",
  "consumer price index":"شاخص قیمت مصرف‌کننده",
  "consumer price index (cpi)":"شاخص قیمت مصرف‌کننده",
  "consumer price index (all-items)":"شاخص کل قیمت مصرف‌کننده",
+ "food purchased from stores":"قیمت مواد غذایی فروشگاهی",
+ "shelter":"هزینه مسکن",
+ "transportation":"هزینه حمل‌ونقل",
  "gross domestic product":"تولید ناخالص داخلی",
  "real gross domestic product":"تولید ناخالص داخلی واقعی",
  "gross domestic product (gdp)":"تولید ناخالص داخلی",
+ "real gdp by industry":"تولید ناخالص داخلی واقعی (بر اساس صنعت)",
+ "real gdp by expenditure":"تولید ناخالص داخلی واقعی (بر اساس هزینه)",
+ "household saving rate":"نرخ پس‌انداز خانوار",
+ "household disposable income":"درآمد قابل تصرف خانوار",
+ "total investment in building construction":"سرمایه‌گذاری در ساخت‌وساز",
  "retail sales":"فروش خرده‌فروشی",
  "average hourly wages":"میانگین دستمزد ساعتی",
  "average weekly earnings":"میانگین درآمد هفتگی",
@@ -40,14 +49,16 @@ const indicatorLabels:Record<string,string>={
  "building permits":"مجوزهای ساخت‌وساز",
  "population":"جمعیت",
  "imports":"واردات",
- "exports":"صادرات"
+ "imports of goods":"واردات کالا",
+ "exports":"صادرات",
+ "exports of goods":"صادرات کالا"
 };
 const geographyLabels:Record<string,string>={"0":"کانادا"};
 const monthNames:Record<string,string>={January:"ژانویه",February:"فوریه",March:"مارس",April:"آوریل",May:"مه",June:"ژوئن",July:"ژوئیه",August:"اوت",September:"سپتامبر",October:"اکتبر",November:"نوامبر",December:"دسامبر"};
 function period(v:string){return fa(v.replace(/\b(January|February|March|April|May|June|July|August|September|October|November|December)\b/g,m=>monthNames[m]).replace(/First quarter/gi,"سه‌ماهه اول").replace(/Second quarter/gi,"سه‌ماهه دوم").replace(/Third quarter/gi,"سه‌ماهه سوم").replace(/Fourth quarter/gi,"سه‌ماهه چهارم"));}
-function localizedValue(v:string){return fa(v.replace(/\s*billion\b/gi," میلیارد").replace(/\s*million\b/gi," میلیون").replace(/\s*thousand\b/gi," هزار").replace(/\$\s*/g,"").replace(/\bper cent\b/gi,"٪").replace(/%/g,"٪").replace(/,/g,"٬").replace(/\.(?=\d)/g,"٫"))+(v.includes("$")?" دلار کانادا":"");}
+function localizedValue(v:string){return fa(v.replace(/\s*trillion\b/gi," تریلیون").replace(/\s*pts?\b/gi," واحد درصد").replace(/\s*billion\b/gi," میلیارد").replace(/\s*million\b/gi," میلیون").replace(/\s*thousand\b/gi," هزار").replace(/\$\s*/g,"").replace(/\bper cent\b/gi,"٪").replace(/%/g,"٪").replace(/,/g,"٬").replace(/\.(?=\d)/g,"٫"))+(v.includes("$")?" دلار کانادا":"");}
 function releaseLink(v:string){if(!v)return statcanPage;try{const url=new URL(v,statcanOrigin);return url.protocol==="https:"&&["www150.statcan.gc.ca","www.statcan.gc.ca"].includes(url.hostname)?url.href:statcanPage;}catch{return statcanPage;}}
-type Indicator={label:string;title:string;value:string;period:string;day:string;growth:string;growthDetails:string;url:string};
+type Indicator={label:string;title:string;value:string;period:string;day:string;valueDetails:string;growth:string;growthDetails:string;url:string};
 export function parseIndicators(raw:unknown):Indicator[]{
  const rows=object(object(raw).results).indicators;
  if(!Array.isArray(rows))return [];
@@ -55,11 +66,17 @@ export function parseIndicators(raw:unknown):Indicator[]{
  for(const item of rows){
   const row=object(item),title=english(row.title),label=indicatorLabels[title.toLowerCase()],geo=str(row.geo_code);
   const value=english(row.value),ref=english(row.refper),day=str(row.release_date);
-  if(!label||!geographyLabels[geo]||!value||!ref||!validDay(day)||!/\d/.test(value)||value.length>100||ref.length>100)continue;
+  if(!label||!geographyLabels[geo]||!ref||!validDay(day)||value.length>100||ref.length>100)continue;
   const growth=object(row.growth_rate),details=english(growth.details);
-  const detailsFa=({"(monthly change)":"تغییر ماهانه","(year-over-year change)":"تغییر نسبت به سال قبل","(annual change)":"تغییر سالانه","(yearly change)":"تغییر سالانه","(quarterly change)":"تغییر فصلی","(percentage point change)":"تغییر واحد درصد"} as Record<string,string>)[details.toLowerCase()];
+  const detailsFa=({"(monthly change)":"تغییر ماهانه","(12-month change)":"تغییر نسبت به ۱۲ ماه قبل","(year-over-year change)":"تغییر نسبت به سال قبل","(annual change)":"تغییر سالانه","(yearly change)":"تغییر سالانه","(quarterly change)":"تغییر فصلی","(percentage point change)":"تغییر واحد درصد"} as Record<string,string>)[details.toLowerCase()];
   const g=english(growth.growth);
-  const rec={label,title,value,period:ref,day,growth:detailsFa&&/\d/.test(g)?g:"",growthDetails:detailsFa||"",url:releaseLink(english(row.daily_url))};
+  // Some official indicators (such as CPI) omit the level and report only the change.
+  // Only show that growth as the main value when its measurement period is explicit.
+  const hasValue=/\d/.test(value);
+  const validGrowth=!!detailsFa&&/^[+-]?[\d,.]+%$/.test(g);
+  if(!hasValue&&!validGrowth)continue;
+  const displayLabel=!hasValue&&label==="شاخص قیمت مصرف‌کننده"&&details.toLowerCase()==="(12-month change)"?"نرخ تورم سالانه (شاخص قیمت مصرف‌کننده)":label;
+  const rec={label:displayLabel,title,value:hasValue?value:g,period:ref,day,valueDetails:hasValue?"":detailsFa,growth:hasValue&&detailsFa&&/\d/.test(g)?g:"",growthDetails:detailsFa||"",url:releaseLink(english(row.daily_url))};
   if(!found.has(label)||found.get(label)!.day<day)found.set(label,rec);
  }
  return Object.values(indicatorLabels).filter((label,i,all)=>all.indexOf(label)===i).flatMap(label=>found.has(label)?[found.get(label)!]:[]);
@@ -73,7 +90,7 @@ export async function getIndicators(request=fetch){
 export async function statisticsBody(){
  const rows=await getIndicators();
  return '<section class="guide-index-page live-info-page"><a class="back" href="/guides/live">بازگشت به اطلاعات روزانه کانادا ←</a><h1>'+statisticsTitle+'</h1><p>آخرین شاخص‌های منتشرشده برای کل کانادا؛ دوره آماری و تاریخ انتشار هر عدد جداگانه ثبت می‌شود.</p>'+
- (rows.length?'<div class="live-grid public-indicators">'+rows.map(row=>'<article class="live-card"><h2>'+escape(row.label)+'</h2><div class="live-rate">'+escape(localizedValue(row.value))+'</div><p>دوره: '+escape(period(row.period))+'</p>'+(row.growth?'<p>'+escape(row.growthDetails)+': '+escape(localizedValue(row.growth))+'</p>':"")+'<p>انتشار: '+datePairHtml(dateLabels(row.day))+'</p><p>'+link(row.url,"گزارش رسمی")+'</p></article>').join("")+'</div>':'<p class="live-unavailable">دادهٔ آماری فعلاً در دسترس نیست. برای آخرین ارقام به منبع رسمی مراجعه کنید.</p>')+
+ (rows.length?'<div class="live-grid public-indicators">'+rows.map(row=>'<article class="live-card"><h2>'+escape(row.label)+'</h2><div class="live-rate">'+escape(localizedValue(row.value))+'</div>'+(row.valueDetails?'<p>'+escape(row.valueDetails)+'</p>':"")+'<p>دوره: '+escape(period(row.period))+'</p>'+(row.growth?'<p>'+escape(row.growthDetails)+': '+escape(localizedValue(row.growth))+'</p>':"")+'<p>انتشار: '+datePairHtml(dateLabels(row.day))+'</p><p>'+link(row.url,"گزارش رسمی")+'</p></article>').join("")+'</div>':'<p class="live-unavailable">دادهٔ آماری فعلاً در دسترس نیست. برای آخرین ارقام به منبع رسمی مراجعه کنید.</p>')+
  '<p class="live-attribution">Adapted from Statistics Canada, Major economic indicators (The Daily), reference periods and release dates as shown above. This does not constitute an endorsement by Statistics Canada of this product.</p><p class="live-attribution">منبع: '+link(statcanPage,"Statistics Canada – The Daily")+' · '+link(statcanLicence,"مجوز داده‌ها")+'</p></section>';
 }
 

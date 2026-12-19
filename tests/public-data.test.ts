@@ -16,6 +16,12 @@ describe("official Canadian public information APIs",()=>{
   expect(parsed[1].value).toBe("20,000,000");
   expect(parsed[2].value).toBe("160.5");
  });
+ it("displays official growth-only inflation without claiming an index level",()=>{
+  const data=parseIndicators(indicators({...entry("Consumer Price Index",""),growth_rate:{growth:{en:"2.4%"},details:{en:"(12-month change)"}}},entry("Employment level","21,124,000"),{...entry("Shelter",""),growth_rate:{growth:{en:"1.4%"},details:{en:"(12-month change)"}}}));
+  expect(data[0].value).toBe("21,124,000");
+  expect(data[1]).toMatchObject({label:"نرخ تورم سالانه (شاخص قیمت مصرف‌کننده)",value:"2.4%",valueDetails:"تغییر نسبت به ۱۲ ماه قبل",growth:""});
+  expect(data[2].value).toBe("1.4%");
+ });
  it("displays official dates, values, source and an unavailable state",async()=>{
   vi.stubGlobal("fetch",vi.fn(async()=>Response.json(indicators(entry("Employment","20,000,000"),entry("Unemployment rate","6.5%"),entry("Consumer Price Index","160.5")))));
   const html=await statisticsBody();

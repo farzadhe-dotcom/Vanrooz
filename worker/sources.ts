@@ -64,6 +64,23 @@ export const sources: Source[] = [
     hosts:["www.rcmp.ca","rcmp.ca"],section:"vancouver",enabled:true,rightsReviewed:true,feedOnly:true,maxWords:85,imageKey:"vancouver",
     rightsNote:"Official public RSS subscription https://www.rcmp.ca/en/bc/news/web-feeds and terms https://www.rcmp.ca/en/terms-and-conditions reviewed 2026-12-10. Use original factual news summaries only; no reproduction, images, logos, or translations of releases. Attribute RCMP and link directly. Endpoint published by agency; runtime response unverified."
   })),
+  // Additional agency-published feeds reviewed 2026-12-20.
+  ...[
+    ["rcmp-bc-all","division/e","پلیس فدرال بریتیش کلمبیا","canada"],
+    ["rcmp-bc-highway","detachment-detachement/646","گشت بزرگراه‌های بریتیش کلمبیا","canada"],
+    ["rcmp-pacific","detachment-detachement/614","پلیس فدرال منطقه پاسیفیک","canada"],
+    ["rcmp-ihit","detachment-detachement/628","تیم تحقیقات جنایی بریتیش کلمبیا (IHIT)","canada"],
+    ["rcmp-bowen-island","detachment-detachement/656","پلیس بوئن آیلند","vancouver"],
+    ["rcmp-maple-ridge","detachment-detachement/790","پلیس میپل ریج","vancouver"],
+    ["rcmp-pitt-meadows","detachment-detachement/787","پلیس پیت مدوز","vancouver"],
+    ["rcmp-university","detachment-detachement/726","پلیس محدوده دانشگاه UBC","vancouver"],
+    ["rcmp-white-rock","detachment-detachement/729","پلیس وایت راک","vancouver"],
+  ].map(([id,path,name,region]):Source=>({
+    id,name,kind:"rss",url:"https://www.rcmp.ca/en/feed-flux/news-nouvelles/"+path,
+    hosts:["www.rcmp.ca","rcmp.ca"],section:region==="vancouver"?"vancouver":"canada",
+    enabled:true,rightsReviewed:true,feedOnly:true,maxWords:85,imageKey:region==="vancouver"?"vancouver":"canada",
+    rightsNote:"Official public RSS subscription https://www.rcmp.ca/en/bc/news/web-feeds and terms https://www.rcmp.ca/en/terms-and-conditions reviewed 2026-12-20. Original factual reporting only; direct attribution and link, no reproduction, translations, logos or publisher images. Runtime response unverified."
+  })),
   {id:"calgary-city",name:"شهرداری کلگری",kind:"rss",url:"https://newsroom.calgary.ca/tagfeed/en/tags/transportation%2Ccity__news",hosts:["newsroom.calgary.ca"],section:"calgary",enabled:true,rightsReviewed:true,feedOnly:true,maxWords:100,imageKey:"canada",rightsNote:"Official city newsroom RSS linked from city-news-releases page; https://newsroom.calgary.ca/city-of-calgary-newsroom-now-offers-more-content/ explicitly offers media use. Original factual summaries, attribution, no copying images. Runtime verification pending."},
   {
     id: "ircc", name: "اداره مهاجرت کانادا (IRCC)", kind: "rss",
@@ -76,6 +93,10 @@ export const sources: Source[] = [
 
   // Publicly listed federal subscription endpoints; factual original reports only.
   ...[
+    ["cbsa","Canada Border Services Agency","canadaborderservicesagency","آژانس خدمات مرزی کانادا",50],
+    ["cfia","Canadian Food Inspection Agency","foodinspectionagency","آژانس بازرسی مواد غذایی کانادا",50],
+    ["environment","Environment and Climate Change Canada","departmentoftheenvironment","وزارت محیط‌زیست و تغییرات اقلیمی کانادا",50],
+    ["competition","Competition Bureau Canada","competitionbureau","اداره رقابت کانادا",50],
     ["finance","Department of Finance Canada","departmentfinance","وزارت دارایی کانادا",50],
     ["employment","Employment and Social Development Canada","departmentofemploymentandsocialdevelopment","اشتغال و توسعه اجتماعی کانادا",50],
     ["health","Health Canada","departmentofhealth","وزارت بهداشت کانادا",50],

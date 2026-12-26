@@ -31,7 +31,7 @@ export default function CityEvents(){
   {status==="loading"?<p role="status">در حال دریافت برنامه‌ها…</p>:status==="error"?<p role="alert">دریافت فهرست ممکن نشد. لطفاً صفحه را دوباره باز کنید.</p>:!results.length?<div className="events-empty"><h3>هنوز برنامه تأییدشده‌ای برای این انتخاب نداریم.</h3><p>این به معنی نبود رویداد نیست. شهر یا زمان دیگری را انتخاب کنید.</p><button className="action" onClick={()=>{setPeriod("all");setCity("all");setCategory("all")}}>همه برنامه‌های پیش رو</button></div>:<div className="catalog-grid">{results.map(e=><article className="catalog-event" key={e.id}>
    <CatalogPhoto image={eventImage(e)}/>
    <div className="catalog-meta"><span>{eventCategories.find(([id])=>id===e.category)?.[1]||"رویداد"}</span>{e.persian&&<span className="persian-label">ایرانی / فارسی‌زبان</span>}</div>
-   <h3>{e.title}</h3><p className="event-schedule"><DatePair value={eventRangePair(e.slots[0].start,e.slots[0].end,e.city)}/>{e.slots.length>1?" · "+(e.slots.length-1).toLocaleString("fa-IR")+" نوبت دیگر":""}</p>
+   <h3>{e.title}</h3><p className="event-schedule"><DatePair gregorianOnly value={eventRangePair(e.slots[0].start,e.slots[0].end,e.city)}/>{e.slots.length>1?" · "+(e.slots.length-1).toLocaleString("fa-IR")+" نوبت دیگر":""}</p>
    <p>{cityLabel(e.city)}{e.area==="downtown"?" · داون‌تاون":""} · <bdi>{e.venue}</bdi></p><p className="event-address" dir="ltr">{e.address}</p><p>{e.description}</p>
    <div className="event-price">{e.price}</div>{e.age&&<small>{e.age}</small>}
    <a className="event-source-link" href={e.sourceUrl} target="_blank" rel="noopener noreferrer">جزئیات و بلیت در منبع اصلی ↗</a>

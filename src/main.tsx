@@ -134,7 +134,7 @@ function Story({
     </article>
   );
 }
-function MetroEventStory({e}:{e:MetroEventCard}) {return <article className="story metro-event-story"><Photo image={eventImage(e)} showCredits/><div className="story-copy"><div className="meta"><span>رویداد · {eventType(e)}</span><time dateTime={e.slots[0].start}><DatePair value={eventDatePair(e.slots[0].start,e.city)}/></time></div><h2><a href={metroEventPath(e.id)}>{e.title}</a></h2><p>{e.description}</p><span className="source">{eventPlace(e)}{e.price?" · "+e.price:""}</span></div></article>;}
+function MetroEventStory({e}:{e:MetroEventCard}) {return <article className="story metro-event-story"><Photo image={eventImage(e)} showCredits/><div className="story-copy"><div className="meta"><span>رویداد · {eventType(e)}</span><time dateTime={e.slots[0].start}><DatePair gregorianOnly value={eventDatePair(e.slots[0].start,e.city)}/></time></div><h2><a href={metroEventPath(e.id)}>{e.title}</a></h2><p>{e.description}</p><span className="source">{eventPlace(e)}{e.price?" · "+e.price:""}</span></div></article>;}
 function EventCard({ e, onOpen }: { e: EventItem; onOpen: () => void }) {
   const status = occurrenceStatus(e.occurrences);
   return (
@@ -161,7 +161,7 @@ function EventCard({ e, onOpen }: { e: EventItem; onOpen: () => void }) {
             {e.title}
           </a>
         </h3>
-        <p>{e.scheduleLabel}</p>
+        <p><DatePair gregorianOnly value={calendarRangePair(e.occurrences[0].start,e.occurrences[0].end,{timeZone:TZ,day:"numeric",month:"long",year:"numeric",hour:"numeric",minute:"2-digit"})}/>{e.occurrences.length>1?" · "+(e.occurrences.length-1).toLocaleString("fa-IR")+" نوبت دیگر":""}</p>
         <p>{e.venue}</p>
         <small>{e.priceLabel}</small>
       </div>
@@ -428,13 +428,12 @@ function App() {
                 <p>
                   {e.venue} · {e.address}
                 </p>
-                <p>{e.scheduleLabel}</p>
                 <p>{e.priceLabel}</p>
                 <h2>نوبت‌های برگزاری</h2>
                 <ul className="occurrences">
                   {e.occurrences.map((o) => (
                     <li key={o.start}>
-                      <DatePair value={calendarRangePair(o.start,o.end,{timeZone:TZ,weekday:"long",day:"numeric",month:"long",year:"numeric",hour:"numeric",minute:"2-digit"},{timeZone:TZ,day:"numeric",month:"long",year:"numeric",hour:"numeric",minute:"2-digit"})}/>
+                      <DatePair gregorianOnly value={calendarRangePair(o.start,o.end,{timeZone:TZ,weekday:"long",day:"numeric",month:"long",year:"numeric",hour:"numeric",minute:"2-digit"},{timeZone:TZ,day:"numeric",month:"long",year:"numeric",hour:"numeric",minute:"2-digit"})}/>
                     </li>
                   ))}
                 </ul>

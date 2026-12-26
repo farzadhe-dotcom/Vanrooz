@@ -8,6 +8,20 @@ import {officialSource} from "./source-policy";
 export const plain = (s: string) => load(s).text().replace(/\s+/g, " ").trim();
 const arr = (x: any): any[] =>
   x === undefined ? [] : Array.isArray(x) ? x : [x];
+// XML is ordered: XHTML summaries can mix text and inline elements. Keep their
+// sequence, ignore attributes, and insert separators for block elements.
+type OrderedNode = Record<string, any>;
+const orderedChildren = (nodes: OrderedNode[], tag: string): OrderedNode[][] =>
+  nodes.filter(node => Array.isArray(node[tag])).map(node => node[tag]);
+const orderedText = (nodes: OrderedNode[]): string =>
+  nodes.map(node => Object.entries(node).map(([tag, value]) => {
+    if (tag === ":@") return "";
+    if (tag === "#text") return String(value ?? "");
+    if (!Array.isArray(value)) return "";
+    const inside = orderedText(value);
+    return /^(?:[\w-]+:)?(?:div|p|li|br|section|h[1-6])$/i.test(tag)
+      ? " " + inside + " " : inside;
+  }).join("")).join("");
 export function parseFeed(
   xml: string,
 ): { title: string; url: string; date: string; text: string }[] {
@@ -17,7 +31,16 @@ export function parseFeed(
     processEntities: false,
     removeNSPrefix: false,
   }).parse(xml);
-  return arr(data.rss?.channel?.item || data.feed?.entry).map((x) => ({
+  const ordered = new XMLParser({
+    ignoreAttributes: false, processEntities: false, removeNSPrefix: false,
+    preserveOrder: true, trimValues: false,
+  }).parse(xml) as OrderedNode[];
+  const rss = orderedChildren(ordered, "rss")[0];
+  const channel = rss && orderedChildren(rss, "channel")[0];
+  const atom = orderedChildren(ordered, "feed")[0];
+  const entries = channel ? orderedChildren(channel, "item")
+    : atom ? orderedChildren(atom, "entry") : [];
+  return arr(data.rss?.channel?.item || data.feed?.entry).map((x, index) => ({
     title: plain(String(x.title?.["#text"] || x.title || "")),
     url:
       typeof x.link === "string"
@@ -26,17 +49,9 @@ export function parseFeed(
             "@_href"
           ] || "",
     date: x.pubDate || x.published || x.updated || "",
-    text: plain(
-      String(
-        x.summary?.["#text"] ||
-          x.summary ||
-          x.description ||
-          x["content:encoded"] ||
-          x.content?.["#text"] ||
-          x.content ||
-          "",
-      ),
-    ),
+    text: ["summary", "description", "content:encoded", "content"]
+      .map(tag => plain(orderedText(orderedChildren(entries[index] || [], tag)[0] || [])))
+      .find(Boolean) || "",
   }));
 }
 export function inNewsWindow(iso: string, now: Date) {

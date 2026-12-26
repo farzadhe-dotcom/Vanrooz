@@ -81,6 +81,18 @@ describe("collection boundaries", () => {
       )[0].url,
     ).toBe("https://good.ca/b");
   });
+  it("preserves real Atom XHTML summary text, order and metadata", () => {
+    const summary = "A public agency has issued an update for local residents about a planned service change.";
+    const xml = '<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Local update</title><id>https://good.ca/a</id><link href="https://good.ca/a" rel="alternate"/><published>2026-12-24T16:00:00Z</published><summary type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml"><p>' + summary + '</p><p>Please check <a href="https://good.ca/info">official information</a> before travelling.</p></div></summary></entry></feed>';
+    const item = parseFeed(xml)[0];
+    expect(item).toEqual({ title: "Local update", url: "https://good.ca/a", date: "2026-12-24T16:00:00Z", text: summary + " Please check official information before travelling." });
+    expect(item.text.length).toBeGreaterThan(80);
+    expect(inNewsWindow(item.date, new Date("2026-12-26T08:00:00Z"))).toBe(true);
+  });
+  it("still reads escaped RSS HTML and falls back from empty Atom summaries", () => {
+    expect(parseFeed('<rss><channel><item><title>Update</title><link>https://good.ca/a</link><description><![CDATA[<p>Short <b>summary</b>.</p>]]></description></item></channel></rss>')[0].text).toBe("Short summary.");
+    expect(parseFeed('<feed><entry><title>Update</title><link href="https://good.ca/a"/><summary type="xhtml"><div/></summary><content>Fallback</content></entry></feed>')[0].text).toBe("Fallback");
+  });
   it("rejects XML entities and future/stale news", () => {
     expect(() =>
       parseFeed('<!DOCTYPE x [<!ENTITY e SYSTEM "file:///secret">]><rss/>'),

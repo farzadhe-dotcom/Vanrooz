@@ -16,6 +16,7 @@ const additionalRcmpPaths=new Map<string,string>([
  ["rcmp-university","/en/feed-flux/news-nouvelles/detachment-detachement/726"],
  ["rcmp-white-rock","/en/feed-flux/news-nouvelles/detachment-detachement/729"],
 ]);
+const bcMinistryPaths = new Map<string,string>([["bc-transportation","/ministries/transportation-and-infrastructure/feed"],["bc-health","/ministries/health/feed"],["bc-housing","/news-subscribe/housing-affordability/feed"],["bc-labour","/ministries/post-secondary-education-and-labour/feed"],["bc-public-safety","/ministries/public-safety-and-solicitor-general/feed"],["bc-finance","/ministries/finance/feed"]]);
 export function officialSource(s:Source){
  if(!s.enabled||!s.rightsReviewed||!s.rightsNote.trim()||s.kind!=="rss"||s.feedOnly!==true)return false;
  try{
@@ -23,6 +24,8 @@ export function officialSource(s:Source){
   if(federalIds.has(s.id))return u.hostname==="api.io.canada.ca"&&u.pathname==="/io-server/gc/news/en/v2"&&s.hosts.every(h=>["api.io.canada.ca","www.canada.ca"].includes(h));
   if(additionalRcmpPaths.has(s.id))return u.hostname==="www.rcmp.ca"&&u.pathname===additionalRcmpPaths.get(s.id)&&s.hosts.every(h=>["www.rcmp.ca","rcmp.ca"].includes(h));
   if(rcmpIds.has(s.id))return u.hostname==="www.rcmp.ca"&&u.pathname.startsWith("/en/feed-flux/news-nouvelles/detachment-detachement/")&&s.hosts.every(h=>["www.rcmp.ca","rcmp.ca"].includes(h));
+  if(bcMinistryPaths.has(s.id))return u.hostname==="news.gov.bc.ca"&&u.pathname===bcMinistryPaths.get(s.id)&&!u.search&&s.hosts.every(h=>h==="news.gov.bc.ca");
+  if(s.id==="federal-consumer-recalls")return u.hostname==="recalls-rappels.canada.ca"&&u.pathname==="/en/feed/consumer-products-alerts-recalls"&&!u.search&&s.hosts.every(h=>h==="recalls-rappels.canada.ca");
   if(s.id==="bc-government")return u.hostname==="news.gov.bc.ca"&&u.pathname==="/feed"&&s.hosts.every(h=>h==="news.gov.bc.ca");
   if(s.id==="calgary-city")return u.hostname==="newsroom.calgary.ca"&&u.pathname.startsWith("/tagfeed/")&&s.hosts.every(h=>h==="newsroom.calgary.ca");
   if(s.id==="bank-of-canada")return u.hostname==="www.bankofcanada.ca"&&u.pathname==="/content_type/press-releases/feed/"&&s.hosts.every(h=>["www.bankofcanada.ca","bankofcanada.ca"].includes(h));
@@ -33,5 +36,5 @@ export function officialSource(s:Source){
 export function officialCandidate(c:Candidate){
  const s=sources.find(x=>x.id===c.sourceId);
  if(!s||!officialSource(s)||c.sourceName!==s.name||c.maxWords!==s.maxWords)return false;
- try{const u=approvedUrl(c.url,s.hosts);return u.hostname!=="api.io.canada.ca";}catch{return false;}
+ try{const u=approvedUrl(c.url,s.hosts);return u.hostname!=="api.io.canada.ca"&&(s.id!=="federal-consumer-recalls"||u.pathname.startsWith("/en/alert-recall/"));}catch{return false;}
 }

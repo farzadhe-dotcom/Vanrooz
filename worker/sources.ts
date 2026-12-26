@@ -45,6 +45,51 @@ export const sources: Source[] = [
     maxWords: 110,
     imageKey: "vancouver",
   },
+  // Targeted official BC Gov News subscription feeds, reviewed 2026-12-26.
+  ...[
+    [
+      "bc-transportation",
+      "/ministries/transportation-and-infrastructure/feed",
+      "وزارت حمل‌ونقل و زیرساخت بریتیش کلمبیا"
+    ],
+    [
+      "bc-health",
+      "/ministries/health/feed",
+      "وزارت بهداشت بریتیش کلمبیا"
+    ],
+    [
+      "bc-housing",
+      "/news-subscribe/housing-affordability/feed",
+      "اخبار مسکن مقرون‌به‌صرفه بریتیش کلمبیا"
+    ],
+    [
+      "bc-labour",
+      "/ministries/post-secondary-education-and-labour/feed",
+      "وزارت آموزش عالی و کار بریتیش کلمبیا"
+    ],
+    [
+      "bc-public-safety",
+      "/ministries/public-safety-and-solicitor-general/feed",
+      "وزارت امنیت عمومی بریتیش کلمبیا"
+    ],
+    [
+      "bc-finance",
+      "/ministries/finance/feed",
+      "وزارت دارایی بریتیش کلمبیا"
+    ]
+  ].map(([id,path,name]):Source=>({
+    id,name,kind:"rss",url:"https://news.gov.bc.ca"+path,
+    hosts:["news.gov.bc.ca"],section:"canada",enabled:true,rightsReviewed:true,feedOnly:true,
+    maxWords:100,imageKey:"vancouver",
+    rightsNote:"Official RSS listed at https://news.gov.bc.ca/connect; provincial copyright policy https://www2.gov.bc.ca/gov/admin/copyright.page reviewed. Independent factual reports only, with source credit and direct source link; no reproduction, full translation or publisher images. Transport RSS XML browser verified; other live Worker responses pending."
+  })),
+  {
+    id:"federal-consumer-recalls", name:"هشدارهای ایمنی کالاهای مصرفی کانادا (Health Canada)", kind:"rss",
+    url:"https://recalls-rappels.canada.ca/en/feed/consumer-products-alerts-recalls",
+    hosts:["recalls-rappels.canada.ca"],section:"canada",enabled:true,rightsReviewed:true,feedOnly:true,
+    maxWords:85,imageKey:"canada",
+    rightsNote:"Official subscription https://recalls-rappels.canada.ca/en/rss-feeds verified 2026-12-26; official recalls dataset listed under Open Government Licence https://open.canada.ca/data/info/4901aeb7-1924-4999-aba6-a34666d12f9c. Independent accurate factual reporting with original link, clear agency attribution, no reproduction or publisher images. Never infer product models, distribution, medical advice or safety instructions absent from feed. Feed date has no zone: use its calendar date only. Live Worker response pending."
+  },
   ...[
     ["federal-alberta", "Alberta", "ab48"],
     ["federal-ontario", "Ontario", "on35"],

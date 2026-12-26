@@ -71,6 +71,8 @@ export async function collectNews(s: Source, now: Date): Promise<Candidate[]> {
   if(!/<(?:rss|feed)(?:\s|>)/i.test(feed.body))throw Error("SOURCE_NOT_XML_FEED");
   const results: Candidate[] = [];
   for (const item of parseFeed(feed.body)
+    .map(i => s.id === "federal-consumer-recalls" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(i.date)
+      ? {...i, date: i.date.slice(0, 10) + "T12:00:00Z"} : i)
     .filter((i) => inNewsWindow(i.date, now))
     .slice(0, 16)) {
     try {
